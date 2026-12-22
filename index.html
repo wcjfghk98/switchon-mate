@@ -580,9 +580,10 @@
       <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs space-y-3">
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
               <h2 class="text-base font-bold text-slate-900">음식 허용 여부 질문하기</h2>
               <span id="ask-phase-pill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Day 1 기준</span>
+              <button id="btn-ask-api-status" type="button" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 transition">OpenAI API 연결하기</button>
             </div>
             <p class="text-xs text-slate-500 mt-1">한국 음식·외식 메뉴를 입력하면 현재 일차 기준으로 바로 판별하고, 애매한 질문은 한 번에 복사해 채팅에 물어볼 수 있습니다.</p>
           </div>
@@ -602,7 +603,7 @@
           <button id="btn-copy-direct-ask" type="button" title="현재 일차 포함 질문 복사" class="p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition shrink-0">
             <i data-lucide="copy" class="w-4 h-4"></i>
           </button>
-          <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-bold hover:bg-emerald-700 transition shadow-xs shrink-0 flex items-center gap-1.5">
+          <button id="btn-ask-submit" type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-bold hover:bg-emerald-700 transition shadow-xs shrink-0 flex items-center gap-1.5 disabled:opacity-50">
             <i data-lucide="send" class="w-4 h-4"></i>
             <span>판별</span>
           </button>
@@ -628,6 +629,34 @@
           <button id="btn-jump-today-date" type="button" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition whitespace-nowrap">오늘 일차로</button>
         </div>
         <p class="text-[11px] text-slate-400 mt-1">시작일을 설정하면 달력에 실제 날짜가 함께 표시됩니다.</p>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 space-y-2">
+        <div class="flex items-center justify-between">
+          <label for="input-openai-key" class="text-xs font-semibold text-slate-600">OpenAI API 키 연동 (선택)</label>
+          <span id="settings-openai-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">미연결</span>
+        </div>
+        <div class="flex gap-2">
+          <input id="input-openai-key" type="password" autocomplete="off" placeholder="sk-..." class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          <button id="btn-save-openai-key" type="button" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition whitespace-nowrap">저장</button>
+          <button id="btn-delete-openai-key" type="button" class="px-2.5 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-rose-50 hover:text-rose-600 transition whitespace-nowrap">삭제</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="select-openai-model" class="text-[11px] font-semibold text-slate-500 whitespace-nowrap">모델</label>
+          <select id="select-openai-model" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+            <option value="gpt-6-luna">gpt-6-luna (추천 · 빠르고 가성비)</option>
+            <option value="gpt-6.1-terra">gpt-6.1-terra (균형형)</option>
+            <option value="gpt-6.2-sol">gpt-6.2-sol (고성능 추천)</option>
+            <option value="gpt-6.3-astra">gpt-6.3-astra (최상위 플래그십)</option>
+            <option value="gpt-6.2-astra">gpt-6.2-astra</option>
+            <option value="__custom__">직접 입력 (모델 ID 수동 지정)</option>
+          </select>
+        </div>
+        <div id="custom-model-row" class="hidden flex items-center gap-2">
+          <input id="input-openai-custom-model" type="text" placeholder="예: gpt-6.3-astra 또는 원하는 모델 ID" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
+          <button id="btn-save-custom-model" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900 transition whitespace-nowrap">적용</button>
+        </div>
+        <p class="text-[11px] text-slate-400 leading-relaxed">API 키는 이 기기 브라우저에만 저장되며 GitHub 코드나 JSON 백업 파일에는 포함되지 않습니다.</p>
       </div>
 
       <div class="pt-3 border-t border-slate-100 space-y-2">
@@ -667,6 +696,27 @@
 
   <script>
     const STORAGE_KEY = 'switchon_mate_v1';
+    const OPENAI_KEY_STORAGE = 'switchon_mate_openai_key_v1';
+    const OPENAI_MODEL_STORAGE = 'switchon_mate_openai_model_v1';
+
+    function getOpenAIKey() {
+      try { return (localStorage.getItem(OPENAI_KEY_STORAGE) || '').trim(); } catch (e) { return ''; }
+    }
+    function setOpenAIKey(val) {
+      try {
+        const clean = (val || '').trim();
+        if (clean) localStorage.setItem(OPENAI_KEY_STORAGE, clean);
+        else localStorage.removeItem(OPENAI_KEY_STORAGE);
+      } catch (e) {}
+    }
+    const PRESET_OPENAI_MODELS = ['gpt-6-luna', 'gpt-6.1-terra', 'gpt-6.2-sol', 'gpt-6.3-astra', 'gpt-6.2-astra'];
+
+    function getOpenAIModel() {
+      try { return localStorage.getItem(OPENAI_MODEL_STORAGE) || 'gpt-6-luna'; } catch (e) { return 'gpt-6-luna'; }
+    }
+    function setOpenAIModel(val) {
+      try { localStorage.setItem(OPENAI_MODEL_STORAGE, (val || 'gpt-6-luna').trim()); } catch (e) {}
+    }
 
     const PHASES = [
       {
@@ -676,7 +726,7 @@
         badge: '1주차 · 1단계',
         title: '지방 대사 스위치 켜기 (1~3일차)',
         desc: '하루 4회 단백질 쉐이크로 탄수화물을 철저히 제한하고 장을 쉬게 하여 지방을 태우는 모드로 전환합니다.',
-        tip: '초반 3일은 두통·어지러움·무기력감이 생길 수 있습니다. 일상생활이 어려울 정도로 심하면 4일차로 바로 넘어가도 괜찮습니다. 유산균(프로바이오틱스)은 아침 공복에 챙겨주세요.',
+        tip: '초반 3일은 두통·어지러움·무기력감이 생길 수 있습니다. 일상생활이 어려울 정도로 심하면 4일차로 바로 넘어가도 괜찮습니다. 유산균(프로바이오틱스)을 아침·저녁 챙겨주세요.',
         fastingQuota: 0,
         meals: [
           { key: 'breakfast', label: '아침', guide: '단백질 쉐이크 (물 또는 무가당 두유)' },
@@ -926,7 +976,7 @@
         title: '김치',
         minPhase: 3,
         verdictNote: '2주차(8일차)부터 적은 양만 허용됩니다. 김치는 나트륨 함량이 높고 설탕이 들어간 경우도 있어 1주차에는 자제하고, 2주차 이후에도 평소보다 적게 드세요.',
-        alt: '1주차 대체: 생채소(양배추, 무, 브로콜리)'
+        alt: '1주차 대체: 생채소(양배추, 오이, 무, 브로콜리)'
       },
       {
         keywords: ['찌개', '순두부', '순두부찌개', '된장찌개', '김치찌개', '국밥', '설렁탕', '곰탕', '미역국'],
@@ -1503,7 +1553,7 @@
       document.getElementById('meals-count-badge').textContent = `${completedMeals} / ${activeMeals.length}`;
       document.getElementById('meals-subtitle').textContent = (dayData.isFasting24 && phase.fastingQuota > 0)
         ? '24시간 단식 프로토콜 · 단식 후 육류 150~200g + 채소 200~300g'
-        : '단백질 목표 체중 1kg당 1.2~1.6g · 점심/저녁 육류 150~200g + 채소 200~300g';
+        : '77kg 기준 단백질 목표 92~123g · 점심/저녁 육류 150~200g + 채소 200~300g';
 
       function addMinutesToTime(hhmm, addMins) {
         const parts = (hhmm || '08:00').split(':').map(Number);
@@ -2111,7 +2161,7 @@
       if (!cleanQ) {
         return `[스위치온 다이어트 Day ${dayNum} · ${phase.badge} (${phase.title})${fastingStr}] 오늘 식단 관련해서 질문이 있어요: `;
       }
-      return `[스위치온 Day ${dayNum} · ${phase.badge}${fastingStr} | 육류 중심·오이 제외] "${cleanQ}" — 실제 원재료, 영양성분, 사용 가능 시점, 실용 분량, 근거(공식 지침 vs 성분 판단)를 구분해서 알려주세요.`;
+      return `[스위치온 Day ${dayNum} · ${phase.badge}${fastingStr} | 77kg·육류 중심·오이 제외] "${cleanQ}" — 실제 원재료, 영양성분, 사용 가능 시점, 실용 분량, 근거(공식 지침 vs 성분 판단)를 구분해서 알려주세요.`;
     }
 
     function evaluateFoodQuestion(rawQuery) {
@@ -2225,6 +2275,15 @@
       const phase = getPhaseForDay(dayNum);
       const isFasting = state.days[dayNum] && state.days[dayNum].isFasting24 && phase.fastingQuota > 0;
       document.getElementById('ask-phase-pill').textContent = `Day ${dayNum} · ${phase.badge}${isFasting ? ' · 24h 단식' : ''}`;
+      const apiBtn = document.getElementById('btn-ask-api-status');
+      const hasApiKey = Boolean(getOpenAIKey());
+      if (hasApiKey) {
+        apiBtn.textContent = `OpenAI 연결됨 (${getOpenAIModel()})`;
+        apiBtn.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 hover:bg-teal-100 transition';
+      } else {
+        apiBtn.textContent = 'OpenAI API 연결하기';
+        apiBtn.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+      }
 
       document.getElementById('btn-clear-ask').classList.toggle('hidden', state.askHistory.length === 0);
 
@@ -2255,6 +2314,8 @@
         caution: 'bg-amber-100 text-amber-800',
         later: 'bg-sky-100 text-sky-800',
         forbidden: 'bg-rose-100 text-rose-800',
+        ai: 'bg-teal-100 text-teal-800',
+        loading: 'bg-slate-100 text-slate-500',
         unknown: 'bg-slate-100 text-slate-700'
       };
 
@@ -2272,7 +2333,7 @@
                 <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${badgeColors[item.answer.status] || badgeColors.unknown}">${escapeHtml(item.answer.badge)}</span>
               </div>
               <p class="text-xs font-semibold text-slate-700">${escapeHtml(item.answer.summary)}</p>
-              <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(item.answer.detail)}</p>
+              <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">${escapeHtml(item.answer.detail)}</p>
               ${item.answer.fastingNotice ? `<div class="rounded-xl bg-amber-50 border border-amber-200/80 px-3 py-2 text-xs text-amber-900 font-medium">${escapeHtml(item.answer.fastingNotice)}</div>` : ''}
               ${item.answer.alt ? `<div class="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600"><strong class="text-slate-700">추천 팁:</strong> ${escapeHtml(item.answer.alt)}</div>` : ''}
               <div class="pt-1 flex justify-end">
@@ -2287,18 +2348,138 @@
       `).join('');
     }
 
-    function submitAskQuestion(text) {
+    let isAskingOpenAI = false;
+
+    async function askOpenAI(question) {
+      const apiKey = getOpenAIKey();
+      const model = getOpenAIModel();
+      const dayNum = state.selectedDay;
+      const phase = getPhaseForDay(dayNum);
+      const isFasting = state.days[dayNum] && state.days[dayNum].isFasting24 && phase.fastingQuota > 0;
+
+      const systemPrompt = [
+        '당신은 박용우 박사의 스위치온 다이어트 4주 프로그램 전문 코치입니다.',
+        `현재 사용자 상태: Day ${dayNum} (${phase.badge} - ${phase.title}), ${isFasting ? '오늘 24시간 단식일 진행 중' : '일반 진행일'}.`,
+        '사용자 개인 기준: 체중 77kg(단백질 목표 92~123g), 엄격한 스위치온, 육류 중심 식단, 오이는 제외.',
+        '식품을 평가할 때는 반드시 아래 5가지를 구분해 간결하고 명확하게 한국어로 답변하세요:',
+        '1) 실제 원재료(설탕·시럽·전분·밀가루·감미료 등)',
+        '2) 실제 영양성분(탄수화물·당류·단백질·지방·나트륨)',
+        '3) 사용 가능 시점(1~3일차, 4~7일차, 2·3·4주차)',
+        '4) 사용량(공식 허용량인지 실용적 제안량인지 구분)',
+        '5) 근거(공식 지침인지 성분 기반 판단인지 명시, 확인 불가한 시판 제품은 확인 불가라고 밝히고 주관적 식욕·단맛 이유로 임의 금지하지 말 것).',
+        '불필요한 서론 없이 모바일에서 읽기 좋게 핵심 위주로 정리하세요.'
+      ].join('\n');
+
+      const recentMsgs = state.askHistory
+        .filter(h => h.answer && h.answer.status !== 'loading')
+        .slice(-4)
+        .flatMap(h => [
+          { role: 'user', content: h.question },
+          { role: 'assistant', content: `${h.answer.summary}\n${h.answer.detail}` }
+        ]);
+
+      const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            ...recentMsgs,
+            { role: 'user', content: question }
+          ],
+          max_completion_tokens: 900
+        })
+      });
+
+      if (!resp.ok) {
+        let errText = `HTTP ${resp.status}`;
+        try {
+          const errJson = await resp.json();
+          if (errJson && errJson.error && errJson.error.message) errText = errJson.error.message;
+        } catch (e) {}
+        throw new Error(errText);
+      }
+
+      const data = await resp.json();
+      const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+      if (!content) throw new Error('응답 내용이 비어 있습니다.');
+      return content.trim();
+    }
+
+    async function submitAskQuestion(text) {
       const q = (text || '').trim();
       if (!q) {
         showToast('궁금한 음식이나 메뉴를 입력해주세요.');
         return;
       }
-      const answer = evaluateFoodQuestion(q);
-      state.askHistory.push({ question: q, answer, ts: Date.now() });
+      if (isAskingOpenAI) return;
+
+      const apiKey = getOpenAIKey();
+      if (!apiKey) {
+        const answer = evaluateFoodQuestion(q);
+        state.askHistory.push({ question: q, answer, ts: Date.now() });
+        if (state.askHistory.length > 30) state.askHistory.shift();
+        saveState();
+        renderAskView();
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      isAskingOpenAI = true;
+      const submitBtn = document.getElementById('btn-ask-submit');
+      if (submitBtn) submitBtn.disabled = true;
+
+      const dayNum = state.selectedDay;
+      const phase = getPhaseForDay(dayNum);
+      const pendingEntry = {
+        question: q,
+        answer: {
+          title: `OpenAI (${getOpenAIModel()}) 분석 중...`,
+          status: 'loading',
+          badge: '응답 대기',
+          summary: `Day ${dayNum} (${phase.badge}) 기준으로 답변을 생성하고 있습니다.`,
+          detail: '잠시만 기다려 주세요...',
+          alt: '',
+          fastingNotice: '',
+          copyPrompt: buildChatPromptForCopy(q)
+        },
+        ts: Date.now()
+      };
+      state.askHistory.push(pendingEntry);
       if (state.askHistory.length > 30) state.askHistory.shift();
-      saveState();
       renderAskView();
       if (window.lucide) lucide.createIcons();
+
+      try {
+        const aiText = await askOpenAI(q);
+        pendingEntry.answer = {
+          title: `OpenAI 답변 (${getOpenAIModel()})`,
+          status: 'ai',
+          badge: `Day ${dayNum} 기준`,
+          summary: `${phase.badge} · 77kg 육류 중심 기준 분석`,
+          detail: aiText,
+          alt: '',
+          fastingNotice: '',
+          copyPrompt: buildChatPromptForCopy(q)
+        };
+      } catch (err) {
+        const fallback = evaluateFoodQuestion(q);
+        pendingEntry.answer = {
+          ...fallback,
+          fastingNotice: `OpenAI 호출 실패 (${err.message || '네트워크/키 오류'}) — 내장 사전 판별로 대체했습니다.`
+        };
+        showToast('OpenAI 호출에 실패해 내장 사전으로 답변했습니다.');
+      } finally {
+        isAskingOpenAI = false;
+        if (submitBtn) submitBtn.disabled = false;
+        saveState();
+        renderAskView();
+        if (window.lucide) lucide.createIcons();
+      }
     }
 
     function renderAll() {
@@ -2661,12 +2842,80 @@
 
       // Settings modal
       const modal = document.getElementById('settings-modal');
-      document.getElementById('btn-open-settings').addEventListener('click', () => {
+      function syncSettingsOpenAIUI() {
+        const hasKey = Boolean(getOpenAIKey());
+        const currentModel = getOpenAIModel();
+        document.getElementById('input-openai-key').value = getOpenAIKey();
+        const isPreset = PRESET_OPENAI_MODELS.includes(currentModel);
+        document.getElementById('select-openai-model').value = isPreset ? currentModel : '__custom__';
+        document.getElementById('custom-model-row').classList.toggle('hidden', isPreset);
+        document.getElementById('input-openai-custom-model').value = isPreset ? '' : currentModel;
+        const badge = document.getElementById('settings-openai-badge');
+        if (hasKey) {
+          badge.textContent = '연결됨';
+          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-700';
+        } else {
+          badge.textContent = '미연결';
+          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500';
+        }
+      }
+
+      function openSettingsModal() {
         document.getElementById('input-start-date').value = state.startDate || getTodayStr();
+        syncSettingsOpenAIUI();
         document.getElementById('reset-default-box').classList.remove('hidden');
         document.getElementById('reset-confirm-box').classList.add('hidden');
         modal.classList.remove('hidden');
         if (window.lucide) lucide.createIcons();
+      }
+
+      document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
+      document.getElementById('btn-ask-api-status').addEventListener('click', openSettingsModal);
+
+      document.getElementById('btn-save-openai-key').addEventListener('click', () => {
+        const keyVal = document.getElementById('input-openai-key').value.trim();
+        if (!keyVal) {
+          showToast('OpenAI API 키를 입력해주세요.');
+          return;
+        }
+        setOpenAIKey(keyVal);
+        const selVal = document.getElementById('select-openai-model').value;
+        const chosenModel = selVal === '__custom__'
+          ? (document.getElementById('input-openai-custom-model').value.trim() || 'gpt-6-luna')
+          : selVal;
+        setOpenAIModel(chosenModel);
+        syncSettingsOpenAIUI();
+        renderAll();
+        showToast('OpenAI API 키를 이 기기에 저장했습니다.');
+      });
+
+      document.getElementById('btn-delete-openai-key').addEventListener('click', () => {
+        setOpenAIKey('');
+        syncSettingsOpenAIUI();
+        renderAll();
+        showToast('저장된 OpenAI API 키를 삭제했습니다.');
+      });
+
+      document.getElementById('select-openai-model').addEventListener('change', e => {
+        if (e.target.value === '__custom__') {
+          document.getElementById('custom-model-row').classList.remove('hidden');
+          document.getElementById('input-openai-custom-model').focus();
+          return;
+        }
+        document.getElementById('custom-model-row').classList.add('hidden');
+        setOpenAIModel(e.target.value);
+        renderAll();
+      });
+
+      document.getElementById('btn-save-custom-model').addEventListener('click', () => {
+        const customId = document.getElementById('input-openai-custom-model').value.trim();
+        if (!customId) {
+          showToast('모델 ID를 입력해주세요.');
+          return;
+        }
+        setOpenAIModel(customId);
+        renderAll();
+        showToast(`모델을 ${customId}로 설정했습니다.`);
       });
       document.getElementById('btn-close-settings').addEventListener('click', () => {
         modal.classList.add('hidden');

@@ -656,6 +656,10 @@
           <input id="input-openai-custom-model" type="text" placeholder="예: gpt-6.3-astra 또는 원하는 모델 ID" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
           <button id="btn-save-custom-model" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900 transition whitespace-nowrap">적용</button>
         </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-test-openai" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 transition whitespace-nowrap">연결 테스트</button>
+          <span id="openai-test-result" class="text-[11px] text-slate-500 truncate"></span>
+        </div>
         <p class="text-[11px] text-slate-400 leading-relaxed">API 키는 이 기기 브라우저에만 저장되며 GitHub 코드나 JSON 백업 파일에는 포함되지 않습니다.</p>
       </div>
 
@@ -2278,7 +2282,7 @@
       const apiBtn = document.getElementById('btn-ask-api-status');
       const hasApiKey = Boolean(getOpenAIKey());
       if (hasApiKey) {
-        apiBtn.textContent = `OpenAI 연결됨 (${getOpenAIModel()})`;
+        apiBtn.textContent = `키 저장됨 (${getOpenAIModel()})`;
         apiBtn.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 hover:bg-teal-100 transition';
       } else {
         apiBtn.textContent = 'OpenAI API 연결하기';
@@ -2391,7 +2395,7 @@
             ...recentMsgs,
             { role: 'user', content: question }
           ],
-          max_completion_tokens: 900
+          max_completion_tokens: 3000
         })
       });
 
@@ -2406,7 +2410,10 @@
 
       const data = await resp.json();
       const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-      if (!content) throw new Error('응답 내용이 비어 있습니다.');
+      if (!content) {
+        const reason = (data && data.choices && data.choices[0] && data.choices[0].finish_reason) || 'unknown';
+        throw new Error(`응답 내용이 비어 있습니다 (reason: ${reason})`);
+      }
       return content.trim();
     }
 
@@ -2852,7 +2859,7 @@
         document.getElementById('input-openai-custom-model').value = isPreset ? '' : currentModel;
         const badge = document.getElementById('settings-openai-badge');
         if (hasKey) {
-          badge.textContent = '연결됨';
+          badge.textContent = '키 저장됨';
           badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-700';
         } else {
           badge.textContent = '미연결';
@@ -2887,6 +2894,54 @@
         syncSettingsOpenAIUI();
         renderAll();
         showToast('OpenAI API 키를 이 기기에 저장했습니다.');
+      });
+
+      document.getElementById('btn-test-openai').addEventListener('click', async () => {
+        const resEl = document.getElementById('openai-test-result');
+        const key = document.getElementById('input-openai-key').value.trim() || getOpenAIKey();
+        if (!key) {
+          resEl.textContent = '먼저 API 키를 입력해주세요.';
+          resEl.className = 'text-[11px] text-rose-600 font-semibold';
+          return;
+        }
+        const selVal = document.getElementById('select-openai-model').value;
+        const model = selVal === '__custom__'
+          ? (document.getElementById('input-openai-custom-model').value.trim() || getOpenAIModel())
+          : selVal;
+        resEl.textContent = `${model} 테스트 중...`;
+        resEl.className = 'text-[11px] text-slate-500';
+        try {
+          const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${key}`
+            },
+            body: JSON.stringify({
+              model,
+              messages: [{ role: 'user', content: 'OK' }],
+              max_completion_tokens: 100
+            })
+          });
+          if (!resp.ok) {
+            let msg = `HTTP ${resp.status}`;
+            try {
+              const ej = await resp.json();
+              if (ej && ej.error && ej.error.message) msg = ej.error.message;
+            } catch (e) {}
+            resEl.textContent = `실패: ${msg}`;
+            resEl.className = 'text-[11px] text-rose-600 font-semibold break-all';
+            return;
+          }
+          resEl.textContent = `정상 연결됨 (${model})`;
+          resEl.className = 'text-[11px] text-emerald-700 font-bold';
+          const badge = document.getElementById('settings-openai-badge');
+          badge.textContent = '연결 확인됨';
+          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+        } catch (err) {
+          resEl.textContent = `네트워크/CORS 차단: ${err.message || '실패'}`;
+          resEl.className = 'text-[11px] text-rose-600 font-semibold break-all';
+        }
       });
 
       document.getElementById('btn-delete-openai-key').addEventListener('click', () => {

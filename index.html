@@ -637,7 +637,7 @@
           <span id="settings-openai-badge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">미연결</span>
         </div>
         <div class="flex gap-2">
-          <input id="input-openai-key" type="password" autocomplete="off" placeholder="sk-..." class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          <input id="input-openai-key" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="sk-로 시작하는 전체 키" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
           <button id="btn-save-openai-key" type="button" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition whitespace-nowrap">저장</button>
           <button id="btn-delete-openai-key" type="button" class="px-2.5 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-rose-50 hover:text-rose-600 transition whitespace-nowrap">삭제</button>
         </div>
@@ -658,9 +658,9 @@
         </div>
         <div class="flex items-center gap-2">
           <button id="btn-test-openai" type="button" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-semibold hover:bg-slate-200 transition whitespace-nowrap">연결 테스트</button>
-          <span id="openai-test-result" class="text-[11px] text-slate-500 truncate"></span>
+          <span id="openai-test-result" role="status" class="text-xs text-slate-600 break-words"></span>
         </div>
-        <p class="text-[11px] text-slate-400 leading-relaxed">API 키는 이 기기 브라우저에만 저장되며 GitHub 코드나 JSON 백업 파일에는 포함되지 않습니다.</p>
+        <p class="text-[11px] text-slate-400 leading-relaxed">이 브라우저에만 키가 저장됩니다. 공용 기기에서는 저장하지 마세요. 테스트는 개인 기록 없이 짧은 확인 문구만 OpenAI에 보냅니다.</p>
       </div>
 
       <div class="pt-3 border-t border-slate-100 space-y-2">
@@ -706,12 +706,56 @@
     function getOpenAIKey() {
       try { return (localStorage.getItem(OPENAI_KEY_STORAGE) || '').trim(); } catch (e) { return ''; }
     }
+    // Validate both new input and keys saved by earlier versions. Never display the secret.
+    function checkOpenAIKey(raw) {
+      const value = (raw || '').trim();
+      if (!value) return { error: '먼저 API 키를 입력하세요.' };
+      if (/…|\.{3,}|[•●*]{2,}/.test(value)) {
+        return { error: '일부가 가려진 키입니다. 발급할 때 보관한 전체 키를 사용하세요.' };
+      }
+      let key = value.replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').trim()
+        .replace(/^(?:OPENAI_API_KEY\s*=|(?:Authorization\s*:\s*)?Bearer\s+)/i, '').trim()
+        .replace(/^["'“‘`]([^"'“”‘’`]+)["'”’`]$/, '$1').trim();
+      if (/[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(key)) return { error: '키에 한글이 들어 있습니다. 이름이나 설명을 제외하고 영문 sk-부터 복사하세요.' };
+      if (/[^\x21-\x7e]/.test(key)) return { error: '키에 공백 또는 특수문자가 있습니다. 원본에서 키만 복사하세요.' };
+      if (!/^sk-[A-Za-z0-9_-]{30,}$/.test(key) || /^sk-admin-/.test(key)) {
+        return { error: 'sk-로 시작하는 전체 프로젝트 API 키가 필요합니다. 키 이름이나 추적 ID는 사용할 수 없습니다.' };
+      }
+      return { key, cleaned: key !== value };
+    }
     function setOpenAIKey(val) {
       try {
-        const clean = (val || '').trim();
-        if (clean) localStorage.setItem(OPENAI_KEY_STORAGE, clean);
+        if (val) localStorage.setItem(OPENAI_KEY_STORAGE, val);
         else localStorage.removeItem(OPENAI_KEY_STORAGE);
-      } catch (e) {}
+        return getOpenAIKey() === val;
+      } catch (e) { return false; }
+    }
+    function openAIError(status) {
+      if (status === 401) return '키 인증 실패 (401). 키가 정확한지, 만료됐는지 확인하세요.';
+      if (status === 403) return '권한 부족 (403). 프로젝트와 모델 호출 권한을 확인하세요.';
+      if (status === 429) return '사용량 또는 요청 한도 초과 (429). 잠시 후 다시 시도하거나 한도를 확인하세요.';
+      if (status === 400 || status === 404) return '요청 실패 (' + status + '). 선택한 모델과 요청 설정을 확인하세요.';
+      return 'OpenAI 요청 실패 (HTTP ' + status + ').';
+    }
+    async function requestOpenAI(rawKey, model, messages, maxTokens) {
+      const {key, error} = checkOpenAIKey(rawKey);
+      if (error) throw new Error(error);
+      let response;
+      try {
+        response = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
+          body: JSON.stringify({ model, messages, max_completion_tokens: maxTokens }),
+          signal: AbortSignal.timeout(60000)
+        });
+      } catch (err) {
+        throw new Error(err.name === 'TimeoutError' ? '응답 시간이 초과됐습니다.' : 'OpenAI에 연결할 수 없습니다. 인터넷 연결을 확인하세요.');
+      }
+      if (!response.ok) throw new Error(openAIError(response.status));
+      const data = await response.json().catch(() => null);
+      const content = data?.choices?.[0]?.message?.content;
+      if (typeof content !== 'string' || !content.trim()) throw new Error('답변이 비어 있습니다. 다시 테스트하거나 다른 모델을 선택하세요.');
+      return content.trim();
     }
     const PRESET_OPENAI_MODELS = ['gpt-6-luna', 'gpt-6.1-terra', 'gpt-6.2-sol', 'gpt-6.3-astra', 'gpt-6.2-astra'];
 
@@ -2280,8 +2324,11 @@
       const isFasting = state.days[dayNum] && state.days[dayNum].isFasting24 && phase.fastingQuota > 0;
       document.getElementById('ask-phase-pill').textContent = `Day ${dayNum} · ${phase.badge}${isFasting ? ' · 24h 단식' : ''}`;
       const apiBtn = document.getElementById('btn-ask-api-status');
-      const hasApiKey = Boolean(getOpenAIKey());
-      if (hasApiKey) {
+      const saved = getOpenAIKey();
+      if (saved && checkOpenAIKey(saved).error) {
+        apiBtn.textContent = 'API 키 확인 필요';
+        apiBtn.className = 'text-xs font-bold text-rose-700';
+      } else if (saved) {
         apiBtn.textContent = `키 저장됨 (${getOpenAIModel()})`;
         apiBtn.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 hover:bg-teal-100 transition';
       } else {
@@ -2382,39 +2429,11 @@
           { role: 'assistant', content: `${h.answer.summary}\n${h.answer.detail}` }
         ]);
 
-      const resp = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`
-        },
-        body: JSON.stringify({
-          model,
-          messages: [
-            { role: 'system', content: systemPrompt },
-            ...recentMsgs,
-            { role: 'user', content: question }
-          ],
-          max_completion_tokens: 3000
-        })
-      });
-
-      if (!resp.ok) {
-        let errText = `HTTP ${resp.status}`;
-        try {
-          const errJson = await resp.json();
-          if (errJson && errJson.error && errJson.error.message) errText = errJson.error.message;
-        } catch (e) {}
-        throw new Error(errText);
-      }
-
-      const data = await resp.json();
-      const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
-      if (!content) {
-        const reason = (data && data.choices && data.choices[0] && data.choices[0].finish_reason) || 'unknown';
-        throw new Error(`응답 내용이 비어 있습니다 (reason: ${reason})`);
-      }
-      return content.trim();
+      return requestOpenAI(apiKey, model, [
+        { role: 'system', content: systemPrompt },
+        ...recentMsgs,
+        { role: 'user', content: question }
+      ], 3000);
     }
 
     async function submitAskQuestion(text) {
@@ -2849,23 +2868,43 @@
 
       // Settings modal
       const modal = document.getElementById('settings-modal');
-      function syncSettingsOpenAIUI() {
-        const hasKey = Boolean(getOpenAIKey());
-        const currentModel = getOpenAIModel();
-        document.getElementById('input-openai-key').value = getOpenAIKey();
-        const isPreset = PRESET_OPENAI_MODELS.includes(currentModel);
-        document.getElementById('select-openai-model').value = isPreset ? currentModel : '__custom__';
-        document.getElementById('custom-model-row').classList.toggle('hidden', isPreset);
-        document.getElementById('input-openai-custom-model').value = isPreset ? '' : currentModel;
-        const badge = document.getElementById('settings-openai-badge');
-        if (hasKey) {
-          badge.textContent = '키 저장됨';
-          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-700';
-        } else {
-          badge.textContent = '미연결';
-          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500';
-        }
+      const keyInput = document.getElementById('input-openai-key');
+      const modelSelect = document.getElementById('select-openai-model');
+      const customModel = document.getElementById('input-openai-custom-model');
+      const testButton = document.getElementById('btn-test-openai');
+      const badge = document.getElementById('settings-openai-badge');
+      const result = document.getElementById('openai-test-result');
+      let settingsVersion = 0;
+      function displayKeyState(label, message = '', error = false) {
+        badge.textContent = label;
+        badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full ' +
+          (error ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-700');
+        result.textContent = message;
+        result.className = 'text-xs break-words ' + (error ? 'text-rose-700' : 'text-teal-700');
       }
+      function selectedModel() {
+        return modelSelect.value === '__custom__' ? customModel.value.trim() : modelSelect.value;
+      }
+      function updateKeyState() {
+        settingsVersion++;
+        const saved = getOpenAIKey();
+        if (!keyInput.value.trim()) return displayKeyState(saved ? '입력 대기' : '미연결');
+        const parsed = checkOpenAIKey(keyInput.value);
+        if (parsed.error) return displayKeyState('키 확인 필요', parsed.error, true);
+        const stored = parsed.key === checkOpenAIKey(saved).key && selectedModel() === getOpenAIModel();
+        displayKeyState(stored ? '키 저장됨' : '저장 전', parsed.cleaned ? '숨은 문자나 따옴표 등을 제외하고 연결합니다.' : '');
+      }
+      function syncSettingsOpenAIUI() {
+        keyInput.value = getOpenAIKey();
+        const currentModel = getOpenAIModel();
+        const isPreset = PRESET_OPENAI_MODELS.includes(currentModel);
+        modelSelect.value = isPreset ? currentModel : '__custom__';
+        document.getElementById('custom-model-row').classList.toggle('hidden', isPreset);
+        customModel.value = isPreset ? '' : currentModel;
+        updateKeyState();
+      }
+      keyInput.addEventListener('input', updateKeyState);
+      customModel.addEventListener('input', updateKeyState);
 
       function openSettingsModal() {
         document.getElementById('input-start-date').value = state.startDate || getTodayStr();
@@ -2880,72 +2919,39 @@
       document.getElementById('btn-ask-api-status').addEventListener('click', openSettingsModal);
 
       document.getElementById('btn-save-openai-key').addEventListener('click', () => {
-        const keyVal = document.getElementById('input-openai-key').value.trim();
-        if (!keyVal) {
-          showToast('OpenAI API 키를 입력해주세요.');
-          return;
-        }
-        setOpenAIKey(keyVal);
-        const selVal = document.getElementById('select-openai-model').value;
-        const chosenModel = selVal === '__custom__'
-          ? (document.getElementById('input-openai-custom-model').value.trim() || 'gpt-6-luna')
-          : selVal;
-        setOpenAIModel(chosenModel);
+        const parsed = checkOpenAIKey(keyInput.value);
+        if (parsed.error) return displayKeyState('저장 안 됨', parsed.error, true);
+        const model = selectedModel();
+        if (!model) return displayKeyState('저장 안 됨', '모델을 입력하세요.', true);
+        if (!setOpenAIKey(parsed.key)) return displayKeyState('저장 실패', '브라우저 저장 권한을 확인하세요.', true);
+        setOpenAIModel(model);
         syncSettingsOpenAIUI();
         renderAll();
-        showToast('OpenAI API 키를 이 기기에 저장했습니다.');
+        showToast('이 브라우저에 키를 저장했습니다.');
       });
 
-      document.getElementById('btn-test-openai').addEventListener('click', async () => {
-        const resEl = document.getElementById('openai-test-result');
-        const key = document.getElementById('input-openai-key').value.trim() || getOpenAIKey();
-        if (!key) {
-          resEl.textContent = '먼저 API 키를 입력해주세요.';
-          resEl.className = 'text-[11px] text-rose-600 font-semibold';
-          return;
-        }
-        const selVal = document.getElementById('select-openai-model').value;
-        const model = selVal === '__custom__'
-          ? (document.getElementById('input-openai-custom-model').value.trim() || getOpenAIModel())
-          : selVal;
-        resEl.textContent = `${model} 테스트 중...`;
-        resEl.className = 'text-[11px] text-slate-500';
+      testButton.addEventListener('click', async () => {
+        const parsed = checkOpenAIKey(keyInput.value);
+        if (parsed.error) return displayKeyState('키 확인 필요', parsed.error, true);
+        const model = selectedModel();
+        if (!model) return displayKeyState('모델 확인 필요', '모델을 입력하세요.', true);
+        const version = ++settingsVersion;
+        testButton.disabled = true;
+        displayKeyState('확인 중', '짧은 답변을 요청하고 있습니다.');
         try {
-          const resp = await fetch('https://api.openai.com/v1/chat/completions', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${key}`
-            },
-            body: JSON.stringify({
-              model,
-              messages: [{ role: 'user', content: 'OK' }],
-              max_completion_tokens: 100
-            })
-          });
-          if (!resp.ok) {
-            let msg = `HTTP ${resp.status}`;
-            try {
-              const ej = await resp.json();
-              if (ej && ej.error && ej.error.message) msg = ej.error.message;
-            } catch (e) {}
-            resEl.textContent = `실패: ${msg}`;
-            resEl.className = 'text-[11px] text-rose-600 font-semibold break-all';
-            return;
-          }
-          resEl.textContent = `정상 연결됨 (${model})`;
-          resEl.className = 'text-[11px] text-emerald-700 font-bold';
-          const badge = document.getElementById('settings-openai-badge');
-          badge.textContent = '연결 확인됨';
-          badge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+          await requestOpenAI(parsed.key, model, [{role: 'user', content: 'Reply with only OK.'}], 512);
+          if (version !== settingsVersion) return;
+          const saved = parsed.key === checkOpenAIKey(getOpenAIKey()).key && model === getOpenAIModel();
+          displayKeyState('연결 확인됨', saved ? '답변 수신 완료 (' + model + ')' : '답변 수신 완료. 사용하려면 저장하세요.');
         } catch (err) {
-          resEl.textContent = `네트워크/CORS 차단: ${err.message || '실패'}`;
-          resEl.className = 'text-[11px] text-rose-600 font-semibold break-all';
+          if (version === settingsVersion) displayKeyState('테스트 실패', err.message, true);
+        } finally {
+          testButton.disabled = false;
         }
       });
 
       document.getElementById('btn-delete-openai-key').addEventListener('click', () => {
-        setOpenAIKey('');
+        if (!setOpenAIKey('')) return displayKeyState('삭제 실패', '브라우저 저장 권한을 확인하세요.', true);
         syncSettingsOpenAIUI();
         renderAll();
         showToast('저장된 OpenAI API 키를 삭제했습니다.');
@@ -2962,6 +2968,7 @@
         renderAll();
       });
 
+      modelSelect.addEventListener('change', updateKeyState);
       document.getElementById('btn-save-custom-model').addEventListener('click', () => {
         const customId = document.getElementById('input-openai-custom-model').value.trim();
         if (!customId) {
@@ -2969,6 +2976,7 @@
           return;
         }
         setOpenAIModel(customId);
+        updateKeyState();
         renderAll();
         showToast(`모델을 ${customId}로 설정했습니다.`);
       });

@@ -1,0 +1,2787 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>스위치온 메이트 — 4주 스위치온 다이어트 트래커</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      font-family: 'Inter', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    }
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .ring-transition {
+      transition: stroke-dashoffset 0.5s ease;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeSlideUp 0.22s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-10">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="zap" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base font-bold tracking-tight text-slate-900 truncate">스위치온 메이트</h1>
+          <p id="header-subtitle" class="text-xs text-slate-500 truncate">1주차 · 지방 대사 스위치 켜기</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex items-center bg-slate-100 rounded-xl p-1">
+          <button id="btn-prev-day" type="button" aria-label="이전 일차" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 transition disabled:opacity-35">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <button id="btn-day-pill" type="button" class="px-2.5 py-1 text-xs font-bold text-slate-800 hover:bg-white rounded-lg transition whitespace-nowrap">
+            Day 1 / 28
+          </button>
+          <button id="btn-next-day" type="button" aria-label="다음 일차" class="p-1.5 rounded-lg text-slate-600 hover:bg-white hover:text-slate-900 transition disabled:opacity-35">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <button id="btn-open-settings" type="button" aria-label="설정 및 백업" class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Single-line Navigation Tabs -->
+    <nav class="max-w-3xl mx-auto px-3 sm:px-4 border-t border-slate-100">
+      <div class="grid grid-cols-5 gap-1 py-1.5" role="tablist">
+        <button type="button" data-tab="today" role="tab" class="tab-btn flex items-center justify-center gap-1 py-2 px-1.5 rounded-xl text-[11px] sm:text-sm font-semibold transition whitespace-nowrap">
+          <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+          <span>오늘</span>
+        </button>
+        <button type="button" data-tab="timer" role="tab" class="tab-btn flex items-center justify-center gap-1 py-2 px-1.5 rounded-xl text-[11px] sm:text-sm font-semibold transition whitespace-nowrap">
+          <i data-lucide="timer" class="w-4 h-4 shrink-0"></i>
+          <span>단식</span>
+        </button>
+        <button type="button" data-tab="foods" role="tab" class="tab-btn flex items-center justify-center gap-1 py-2 px-1.5 rounded-xl text-[11px] sm:text-sm font-semibold transition whitespace-nowrap">
+          <i data-lucide="utensils" class="w-4 h-4 shrink-0"></i>
+          <span>식품 사전</span>
+        </button>
+        <button type="button" data-tab="ask" role="tab" class="tab-btn flex items-center justify-center gap-1 py-2 px-1.5 rounded-xl text-[11px] sm:text-sm font-semibold transition whitespace-nowrap">
+          <i data-lucide="message-circle-question" class="w-4 h-4 shrink-0"></i>
+          <span>질문하기</span>
+        </button>
+        <button type="button" data-tab="progress" role="tab" class="tab-btn flex items-center justify-center gap-1 py-2 px-1.5 rounded-xl text-[11px] sm:text-sm font-semibold transition whitespace-nowrap">
+          <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
+          <span>진행 현황</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-3xl mx-auto px-4 pt-5 space-y-5">
+    <!-- TAB 1: TODAY -->
+    <section id="view-today" class="space-y-4 animate-fade-in">
+      <!-- Phase Overview Card -->
+      <div id="phase-banner" class="rounded-2xl p-5 bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-sm">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 mb-1.5">
+              <span id="phase-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white/20 backdrop-blur-sm">1주차 · 1단계</span>
+              <span id="today-date-label" class="text-xs text-emerald-100"></span>
+            </div>
+            <h2 id="phase-title" class="text-lg sm:text-xl font-bold">지방 대사 스위치 켜기 (1~3일차)</h2>
+            <p id="phase-desc" class="text-xs sm:text-sm text-emerald-50/95 mt-1 leading-relaxed"></p>
+          </div>
+          <div class="bg-white/15 backdrop-blur-sm rounded-xl px-3.5 py-2 text-right shrink-0">
+            <div class="text-[11px] text-emerald-100">오늘 달성률</div>
+            <div id="today-score-text" class="text-xl font-extrabold">0%</div>
+          </div>
+        </div>
+
+        <!-- 24h Fasting Toggle (Visible Week 2~4) -->
+        <div id="fasting24-box" class="hidden mt-4 pt-3.5 border-t border-white/20 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-bold">오늘 24시간 단식 진행</span>
+              <span id="week-fasting-quota" class="text-xs px-2 py-0.5 rounded-full bg-white/20 font-medium">이번 주 0/1회</span>
+            </div>
+            <p class="text-xs text-emerald-100 mt-0.5">이른 저녁 후 다음 날 저녁까지 물·허브티만 섭취하고, 단식 후 고단백 식사를 드세요.</p>
+          </div>
+          <button id="btn-toggle-fasting24" type="button" class="relative inline-flex h-7 w-12 items-center rounded-full transition bg-white/25 focus:outline-none">
+            <span id="toggle-fasting24-knob" class="inline-block h-5 w-5 transform rounded-full bg-white shadow transition translate-x-1"></span>
+          </button>
+        </div>
+
+        <!-- Consecutive Fasting Warning -->
+        <div id="consecutive-fasting-warning" class="hidden mt-3 rounded-xl bg-amber-500/95 text-white px-3.5 py-2.5 text-xs font-medium flex items-center gap-2">
+          <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+          <span>주의: 24시간 단식은 이틀 연속으로 진행하지 마세요. 단식일 사이에 일반식 날을 꼭 포함해야 합니다.</span>
+        </div>
+
+        <!-- Phase Tip -->
+        <div id="phase-tip-box" class="mt-3.5 rounded-xl bg-black/15 px-3.5 py-2.5 text-xs text-emerald-50 flex items-start gap-2">
+          <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5"></i>
+          <span id="phase-tip-text"></span>
+        </div>
+      </div>
+
+      <!-- Meals Card -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs">
+        <div class="flex items-center justify-between mb-3.5">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i data-lucide="salad" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">오늘의 식단 체크</h3>
+              <p id="meals-subtitle" class="text-xs text-slate-500">단계에 맞는 4끼 식사를 완료하면 체크하세요</p>
+            </div>
+          </div>
+          <span id="meals-count-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0 / 4</span>
+        </div>
+
+        <!-- First-Meal Based Schedule Bar -->
+        <div class="mb-3.5 rounded-xl bg-slate-50 border border-slate-200/80 p-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <label for="input-first-meal-time" class="text-xs font-bold text-slate-700 whitespace-nowrap">첫 끼 시각</label>
+            <input id="input-first-meal-time" type="time" value="08:00" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
+          </div>
+          <div id="meal-schedule-summary" class="text-[11px] text-slate-600 font-medium"></div>
+        </div>
+
+        <div id="meals-list" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Water Tracker Card -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
+              <i data-lucide="droplets" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">수분 섭취 트래커</h3>
+              <p class="text-xs text-slate-500">목표: 하루 2,000ml (8컵) 이상</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <span id="water-ml-text" class="text-lg font-extrabold text-sky-600">0</span>
+            <span class="text-xs text-slate-500 font-medium"> / 2,000 ml</span>
+          </div>
+        </div>
+
+        <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden mb-3.5">
+          <div id="water-progress-bar" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <div id="water-cups-grid" class="grid grid-cols-8 gap-1.5 mb-3.5"></div>
+
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button id="btn-water-minus" type="button" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">- 250ml</button>
+            <button id="btn-water-plus" type="button" class="px-3.5 py-2 rounded-xl bg-sky-600 text-xs font-semibold text-white hover:bg-sky-700 transition shadow-xs">+ 1컵 (250ml)</button>
+          </div>
+          <button id="btn-water-500" type="button" class="px-3 py-2 rounded-xl bg-sky-50 text-sky-700 text-xs font-semibold hover:bg-sky-100 transition">+ 500ml</button>
+        </div>
+      </div>
+
+      <!-- Supplements Timing Card -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center">
+              <i data-lucide="pill" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">영양제 타이밍 체크</h3>
+              <p id="supp-subtitle" class="text-xs text-slate-500">복용 타이밍에 맞춰 하나씩 체크하세요</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="supp-count-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0 / 2</span>
+            <button id="btn-supp-toggle-all" type="button" class="px-2.5 py-1 rounded-lg border border-slate-200 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 transition">필수 일괄체크</button>
+          </div>
+        </div>
+        <div id="supp-fasting-tip" class="hidden mb-3 rounded-xl bg-amber-50 border border-amber-200/80 px-3 py-2 text-xs text-amber-900 leading-relaxed">
+          <strong>24시간 단식일 팁:</strong> 공복에는 위장 부담이 적은 유산균 위주로 챙기고, 종합비타민·오메가3·비타민D 등 식후 영양제는 단식 후 저녁 회복식 직후에 드시는 것이 좋습니다.
+        </div>
+        <div id="supplements-list" class="space-y-3"></div>
+      </div>
+
+      <!-- 7 Core Rules Card -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs">
+        <div class="flex items-center justify-between mb-3.5">
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-violet-50 text-violet-600 flex items-center justify-center">
+              <i data-lucide="list-checks" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">7가지 핵심 규칙</h3>
+              <p class="text-xs text-slate-500">매일 지킬수록 지방 대사 전환이 빨라집니다</p>
+            </div>
+          </div>
+          <span id="rules-count-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">0 / 7</span>
+        </div>
+        <div id="rules-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Body & Condition Log Card -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs">
+        <div class="flex items-center gap-2 mb-3.5">
+          <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+            <i data-lucide="activity" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">오늘의 체중 & 컨디션</h3>
+            <p class="text-xs text-slate-500">3주차 종료 시 근육량 회복 여부를 확인해 4주차 진행을 결정합니다</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3.5">
+          <div>
+            <label for="input-weight" class="block text-xs font-semibold text-slate-600 mb-1">체중 (kg)</label>
+            <input id="input-weight" type="number" step="0.1" min="20" max="250" placeholder="예: 65.4" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          </div>
+          <div>
+            <label for="input-muscle" class="block text-xs font-semibold text-slate-600 mb-1">골격근량 (kg, 선택)</label>
+            <input id="input-muscle" type="number" step="0.1" min="10" max="100" placeholder="예: 26.8" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div class="mb-3.5">
+          <span class="block text-xs font-semibold text-slate-600 mb-1.5">오늘의 컨디션</span>
+          <div id="condition-chips" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div>
+          <label for="input-daily-note" class="block text-xs font-semibold text-slate-600 mb-1">오늘의 메모</label>
+          <textarea id="input-daily-note" rows="2" placeholder="식사 소감, 운동 내용, 두통·허기 등 몸 상태 변화를 기록해보세요." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 resize-none"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: FASTING TIMER -->
+    <section id="view-timer" class="hidden space-y-4 animate-fade-in">
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs text-center">
+        <div class="inline-flex bg-slate-100 p-1 rounded-xl mb-5">
+          <button id="btn-mode-14h" type="button" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition">14시간 기본 공복</button>
+          <button id="btn-mode-24h" type="button" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition">24시간 단식 (2~4주)</button>
+        </div>
+
+        <!-- Circular SVG Progress Ring -->
+        <div class="relative w-56 h-56 mx-auto my-2 flex items-center justify-center">
+          <svg class="w-full h-full -rotate-90" viewBox="0 0 200 200">
+            <circle cx="100" cy="100" r="86" fill="none" stroke="#e2e8f0" stroke-width="12"></circle>
+            <circle id="timer-ring" cx="100" cy="100" r="86" fill="none" stroke="#059669" stroke-width="12" stroke-linecap="round" stroke-dasharray="540.35" stroke-dashoffset="540.35" class="ring-transition"></circle>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center px-4">
+            <span id="timer-status-badge" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 mb-1.5">대기 중</span>
+            <div id="timer-elapsed" class="text-3xl font-extrabold tracking-tight text-slate-900 tabular-nums">00:00:00</div>
+            <div id="timer-remaining" class="text-xs text-slate-500 mt-1">목표 14시간 00분</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 max-w-md mx-auto mt-5 text-left">
+          <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
+            <div class="text-[11px] font-medium text-slate-500">단식 시작 시각</div>
+            <div id="timer-start-display" class="text-sm font-bold text-slate-800 mt-0.5">-</div>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3">
+            <div class="text-[11px] font-medium text-slate-500">식사 가능 시각</div>
+            <div id="timer-end-display" class="text-sm font-bold text-emerald-700 mt-0.5">-</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2.5 mt-5">
+          <button id="btn-timer-toggle" type="button" class="px-6 py-3 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 transition shadow-sm flex items-center gap-2">
+            <i data-lucide="play" class="w-4 h-4"></i>
+            <span>공복 시작하기</span>
+          </button>
+          <button id="btn-timer-reset" type="button" class="px-4 py-3 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 transition">초기화</button>
+        </div>
+
+        <!-- Custom Start Time Picker -->
+        <div class="mt-5 pt-4 border-t border-slate-100 max-w-md mx-auto">
+          <label for="input-custom-start" class="block text-xs font-semibold text-slate-600 mb-1.5">이미 식사를 마쳤다면 시작 시각을 직접 지정하세요</label>
+          <div class="flex items-center gap-2">
+            <input id="input-custom-start" type="datetime-local" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+            <button id="btn-apply-custom-start" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 text-white text-xs font-semibold hover:bg-slate-900 transition whitespace-nowrap">적용</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Fasting Guide Card -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs space-y-3">
+        <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i>
+          <span>스위치온 단식 핵심 가이드</span>
+        </h3>
+        <ul class="space-y-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
+          <li class="flex items-start gap-2">
+            <span class="text-emerald-600 font-bold">•</span>
+            <span><strong>기본 14시간 공복:</strong> 저녁 식사는 취침 4시간 전에 마치고, 다음 날 첫 끼까지 최소 14시간 공복을 유지합니다.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-emerald-600 font-bold">•</span>
+            <span><strong>24시간 단식 진행법:</strong> 2주차 주 1회, 3주차 주 2회, 4주차 주 3회 진행합니다. 이른 저녁 후 다음 날 오후 간식까지 물·허브티만 마시고 저녁에 식사하는 방식이 실천하기 좋습니다.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-emerald-600 font-bold">•</span>
+            <span><strong>근손실 방지:</strong> 24시간 단식은 절대 연속으로 하지 않으며, 단식 직후에는 고단백 식사를 충분히 섭취하고 단식일에는 고강도 운동 대신 적정 수준 운동을 권장합니다.</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- TAB 3: FOOD GUIDE -->
+    <section id="view-foods" class="hidden space-y-4 animate-fade-in">
+      <!-- Sub-tab Switcher -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-1.5 shadow-xs grid grid-cols-4 gap-1">
+        <button type="button" data-food-sub="dict" class="food-sub-btn py-2 px-2 rounded-xl text-xs font-bold transition whitespace-nowrap">허용·금지 사전</button>
+        <button type="button" data-food-sub="recipes" class="food-sub-btn py-2 px-2 rounded-xl text-xs font-semibold transition whitespace-nowrap">레시피 (11)</button>
+        <button type="button" data-food-sub="calc" class="food-sub-btn py-2 px-2 rounded-xl text-xs font-semibold transition whitespace-nowrap">탄수·나트륨</button>
+        <button type="button" data-food-sub="shopping" class="food-sub-btn py-2 px-2 rounded-xl text-xs font-semibold transition whitespace-nowrap">장보기 (45)</button>
+      </div>
+
+      <!-- SUB 1: DICTIONARY -->
+      <div id="food-sub-dict" class="space-y-3.5">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">단계별 허용 · 금지 식품 사전</h2>
+              <p id="food-guide-subtitle" class="text-xs text-slate-500 mt-0.5">육류 중심 · 오이 제외 · 공식 지침과 성분 기반 실용 제안을 구분해 안내합니다.</p>
+            </div>
+            <span id="food-current-phase-pill" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">1~3일차 기준</span>
+          </div>
+
+          <!-- Search Input -->
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="input-food-search" type="text" placeholder="검색 (예: 안심추리, 비비드, 하인즈, 포트넘, 써브웨이, 파르미지아노...)" class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+            <button id="btn-clear-food-search" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Filter Pills -->
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-food-filter="current" class="food-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">지금 먹을 수 있는 식품</button>
+            <button type="button" data-food-filter="all" class="food-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">전체 주차별 보기</button>
+            <button type="button" data-food-filter="forbidden" class="food-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">전 기간 금지 식품</button>
+          </div>
+        </div>
+
+        <div id="food-results-container" class="space-y-3"></div>
+      </div>
+
+      <!-- SUB 2: RECIPES -->
+      <div id="food-sub-recipes" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs">
+          <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-1">고기 양념 레시피 (4종)</h3>
+          <p class="text-xs text-slate-500 mb-3">4일차 이후 육류 중심 식단에 바로 활용할 수 있는 실용 배합입니다.</p>
+          <div id="meat-recipes-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs">
+          <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-1">채소 조리 레시피 (7종 · 오이 제외)</h3>
+          <p class="text-xs text-slate-500 mb-3">고기 150~200g에 채소 200~300g을 곁들이기 좋은 조리법입니다.</p>
+          <div id="veg-recipes-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- SUB 3: CALCULATORS -->
+      <div id="food-sub-calc" class="hidden space-y-4">
+        <!-- Rice Carb Calculator -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">보유 중인 밥 탄수화물 계산기</h3>
+              <p class="text-xs text-slate-500 mt-0.5">기본값: 보유 밥 130g당 탄수화물 45.0g (제품 영양표 기준)</p>
+            </div>
+            <span id="calc-rice-packs" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">1.00팩</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3.5 text-center">
+              <div class="text-[11px] text-slate-500 font-medium">밥 섭취량</div>
+              <div id="calc-rice-g-display" class="text-2xl font-extrabold text-slate-900 mt-0.5">130g</div>
+            </div>
+            <div class="rounded-xl bg-emerald-50 border border-emerald-200/70 p-3.5 text-center">
+              <div class="text-[11px] text-emerald-700 font-medium">실제 탄수화물</div>
+              <div id="calc-rice-carbs-display" class="text-2xl font-extrabold text-emerald-700 mt-0.5">45.0g</div>
+            </div>
+          </div>
+
+          <div>
+            <input id="input-rice-slider" type="range" min="0" max="260" step="5" value="130" class="w-full accent-emerald-600 cursor-pointer" />
+            <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+              <span>0g</span><span>65g</span><span>130g</span><span>195g</span><span>260g</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-rice-preset="65" class="rice-preset-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-semibold text-slate-700 transition">65g (반팩)</button>
+            <button type="button" data-rice-preset="100" class="rice-preset-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-semibold text-slate-700 transition">100g</button>
+            <button type="button" data-rice-preset="130" class="rice-preset-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-semibold text-slate-700 transition">130g (1팩)</button>
+            <button type="button" data-rice-preset="150" class="rice-preset-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-xs font-semibold text-slate-700 transition">150g</button>
+          </div>
+        </div>
+
+        <!-- Daily Sodium Calculator -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs space-y-4">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">하루 나트륨 계산기</h3>
+            <p class="text-xs text-slate-500 mt-0.5">소금 1g ≈ 나트륨 393mg · 일반 성인 건강 참고 기준 2,000mg 미만</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="calc-salt-g" class="block text-xs font-semibold text-slate-600 mb-1">소금 (g) <span class="text-slate-400 font-normal">한 꼬집 ≈ 0.3~0.5g</span></label>
+              <input id="calc-salt-g" type="number" step="0.1" min="0" value="1.0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
+            </div>
+            <div>
+              <label for="calc-other-na" class="block text-xs font-semibold text-slate-600 mb-1">쉐이크·두유·고기 등 기타 나트륨 (mg)</label>
+              <input id="calc-other-na" type="number" step="10" min="0" value="400" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
+            </div>
+            <div>
+              <label for="calc-soy-ml" class="block text-xs font-semibold text-slate-600 mb-1">저염 간장 (ml)</label>
+              <input id="calc-soy-ml" type="number" step="1" min="0" value="5" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
+            </div>
+            <div>
+              <label for="calc-soy-unit" class="block text-xs font-semibold text-slate-600 mb-1">간장 15ml당 나트륨 (mg)</label>
+              <input id="calc-soy-unit" type="number" step="10" min="0" value="900" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
+            </div>
+            <div>
+              <label for="calc-ssam-g" class="block text-xs font-semibold text-slate-600 mb-1">저염 쌈장 (g)</label>
+              <input id="calc-ssam-g" type="number" step="1" min="0" value="5" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
+            </div>
+            <div>
+              <label for="calc-ssam-unit" class="block text-xs font-semibold text-slate-600 mb-1">쌈장 100g당 나트륨 (mg)</label>
+              <input id="calc-ssam-unit" type="number" step="50" min="0" value="2500" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30" />
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-4 space-y-2">
+            <div class="flex items-baseline justify-between">
+              <span class="text-xs font-semibold text-slate-600">하루 총 나트륨</span>
+              <span id="calc-na-total" class="text-2xl font-extrabold text-slate-900">1,218mg</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div id="calc-na-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 61%"></div>
+            </div>
+            <p id="calc-na-pct-text" class="text-xs text-slate-500">일반 건강 관리 기준 2,000mg 대비 61%</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB 4: SHOPPING LIST -->
+      <div id="food-sub-shopping" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">스위치온 장보기 체크리스트</h3>
+              <p class="text-xs text-slate-500 mt-0.5">육류 중심 · 오이 제외 개인 맞춤 45종</p>
+            </div>
+            <span id="shopping-count-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">0 / 45 완료</span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-copy-shopping" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition flex items-center gap-1.5">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>남은 장보기 목록 복사</span>
+            </button>
+            <button id="btn-reset-shopping" type="button" class="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50 transition">체크 초기화</button>
+          </div>
+        </div>
+        <div id="shopping-groups-container" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PROGRESS & CALENDAR -->
+    <section id="view-progress" class="hidden space-y-4 animate-fade-in">
+      <!-- Summary KPIs -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs">
+          <div class="text-xs text-slate-500 font-medium">기록한 일수</div>
+          <div id="kpi-logged-days" class="text-xl font-extrabold text-slate-900 mt-1">0 / 28일</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs">
+          <div class="text-xs text-slate-500 font-medium">이번 주 운동</div>
+          <div id="kpi-week-workouts" class="text-xl font-extrabold text-emerald-600 mt-1">0 / 4회</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs">
+          <div class="text-xs text-slate-500 font-medium">이번 주 24h 단식</div>
+          <div id="kpi-week-fasting" class="text-xl font-extrabold text-amber-600 mt-1">0 / 0회</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs">
+          <div class="text-xs text-slate-500 font-medium">체중 변화</div>
+          <div id="kpi-weight-delta" class="text-xl font-extrabold text-slate-900 mt-1">-</div>
+        </div>
+      </div>
+
+      <!-- 28-Day 4-Week Calendar Grid -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">4주 (28일) 캘린더</h3>
+            <p class="text-xs text-slate-500">날짜를 누르면 해당 일차 기록으로 이동합니다</p>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] text-slate-500">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>80%+</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-200 inline-block"></span>진행 중</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>24h 단식</span>
+          </div>
+        </div>
+        <div id="calendar-weeks-container" class="space-y-3"></div>
+      </div>
+
+      <!-- Weight & Muscle Chart -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">체중 · 골격근량 변화</h3>
+            <p class="text-xs text-slate-500">오늘 탭에서 체중이나 골격근량을 기록하면 그래프가 그려집니다</p>
+          </div>
+          <button id="btn-jump-weight" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-semibold hover:bg-emerald-100 transition">기록하기</button>
+        </div>
+        <div id="chart-empty-state" class="py-10 text-center bg-slate-50 rounded-xl border border-dashed border-slate-200">
+          <p class="text-sm font-semibold text-slate-600">아직 기록된 체중 데이터가 없습니다</p>
+          <p class="text-xs text-slate-400 mt-1">1일차 시작 체중을 기록해 변화를 추적해보세요.</p>
+        </div>
+        <div id="chart-wrapper" class="hidden relative h-64 w-full">
+          <canvas id="body-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- 4-Week Roadmap Summary -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs">
+        <h3 class="text-sm sm:text-base font-bold text-slate-900 mb-3">4주 프로그램 & 유지기 로드맵</h3>
+        <div id="roadmap-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ASK / SMART Q&A -->
+    <section id="view-ask" class="hidden space-y-4 animate-fade-in">
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold text-slate-900">음식 허용 여부 질문하기</h2>
+              <span id="ask-phase-pill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Day 1 기준</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">한국 음식·외식 메뉴를 입력하면 현재 일차 기준으로 바로 판별하고, 애매한 질문은 한 번에 복사해 채팅에 물어볼 수 있습니다.</p>
+          </div>
+          <button id="btn-clear-ask" type="button" class="hidden px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition">대화 비우기</button>
+        </div>
+
+        <div id="ask-quick-chips" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- Chat Thread -->
+      <div id="ask-messages" class="space-y-3"></div>
+
+      <!-- Input Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-3 shadow-xs">
+        <form id="ask-form" class="flex items-center gap-2">
+          <input id="input-ask" type="text" placeholder="예: 샤브샤브 먹어도 돼? / 아메리카노 / 제로콜라 / 순두부찌개" class="flex-1 min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          <button id="btn-copy-direct-ask" type="button" title="현재 일차 포함 질문 복사" class="p-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition shrink-0">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+          </button>
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-bold hover:bg-emerald-700 transition shadow-xs shrink-0 flex items-center gap-1.5">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            <span>판별</span>
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- Settings & Backup Modal -->
+  <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">프로그램 설정 & 백업</h3>
+        <button id="btn-close-settings" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div>
+        <label for="input-start-date" class="block text-xs font-semibold text-slate-600 mb-1">다이어트 1일차 시작일</label>
+        <div class="flex gap-2">
+          <input id="input-start-date" type="date" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+          <button id="btn-jump-today-date" type="button" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition whitespace-nowrap">오늘 일차로</button>
+        </div>
+        <p class="text-[11px] text-slate-400 mt-1">시작일을 설정하면 달력에 실제 날짜가 함께 표시됩니다.</p>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100 space-y-2">
+        <div class="text-xs font-semibold text-slate-600">기록 백업 / 복원 (JSON)</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-export-json" type="button" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition flex items-center justify-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span>백업 파일 저장</span>
+          </button>
+          <label class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+            <span>백업 불러오기</span>
+            <input id="input-import-json" type="file" accept="application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-100">
+        <div id="reset-default-box">
+          <button id="btn-request-reset" type="button" class="w-full py-2.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100 transition">모든 기록 초기화</button>
+        </div>
+        <div id="reset-confirm-box" class="hidden space-y-2 bg-rose-50 p-3 rounded-xl border border-rose-200">
+          <p class="text-xs font-semibold text-rose-700">정말 모든 일차 기록과 타이머를 초기화할까요?</p>
+          <div class="flex gap-2">
+            <button id="btn-confirm-reset" type="button" class="flex-1 py-2 rounded-lg bg-rose-600 text-white text-xs font-bold hover:bg-rose-700">초기화 확인</button>
+            <button id="btn-cancel-reset" type="button" class="flex-1 py-2 rounded-lg bg-white text-slate-700 text-xs font-semibold border border-slate-200 hover:bg-slate-50">취소</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toast-msg" class="px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg whitespace-nowrap"></div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'switchon_mate_v1';
+
+    const PHASES = [
+      {
+        id: 1,
+        week: 1,
+        dayRange: [1, 3],
+        badge: '1주차 · 1단계',
+        title: '지방 대사 스위치 켜기 (1~3일차)',
+        desc: '하루 4회 단백질 쉐이크로 탄수화물을 철저히 제한하고 장을 쉬게 하여 지방을 태우는 모드로 전환합니다.',
+        tip: '초반 3일은 두통·어지러움·무기력감이 생길 수 있습니다. 일상생활이 어려울 정도로 심하면 4일차로 바로 넘어가도 괜찮습니다. 유산균(프로바이오틱스)은 아침 공복에 챙겨주세요.',
+        fastingQuota: 0,
+        meals: [
+          { key: 'breakfast', label: '아침', guide: '단백질 쉐이크 (물 또는 무가당 두유)' },
+          { key: 'lunch', label: '점심', guide: '단백질 쉐이크 (허기 시 녹황색 채소·두부·무가당 요거트 허용)' },
+          { key: 'snack', label: '오후 간식', guide: '단백질 쉐이크 (3~4시간 간격 유지)' },
+          { key: 'dinner', label: '저녁', guide: '단백질 쉐이크 (취침 4시간 전 완료)' }
+        ]
+      },
+      {
+        id: 2,
+        week: 1,
+        dayRange: [4, 7],
+        badge: '1주차 · 2단계',
+        title: '렙틴 저항성 & 지방간 개선 (4~7일차)',
+        desc: '점심에 저탄수화물 일반식을 도입하고, 아침·오후 간식·저녁은 단백질 쉐이크로 유지합니다.',
+        tip: '점심은 현미·잡곡밥 1/2공기(또는 흰쌀밥 1/3공기)와 생선·닭가슴살·달걀·두부·해조류·버섯을 충분히 드세요. 오늘부터 종합비타민·오메가3·비타민C·CoQ10 등 영양제를 함께 섭취합니다.',
+        fastingQuota: 0,
+        meals: [
+          { key: 'breakfast', label: '아침', guide: '단백질 쉐이크 (물 또는 무가당 두유)' },
+          { key: 'lunch', label: '점심 (저탄수 일반식)', guide: '잡곡밥 1/2공기 + 채소·해조류·버섯 + 생선/닭고기/달걀/두부' },
+          { key: 'snack', label: '오후 간식', guide: '단백질 쉐이크' },
+          { key: 'dinner', label: '저녁', guide: '단백질 쉐이크 (취침 4시간 전 완료)' }
+        ]
+      },
+      {
+        id: 3,
+        week: 2,
+        dayRange: [8, 14],
+        badge: '2주차 · 3단계',
+        title: '간헐적 단식 & 인슐린 저항성 개선',
+        desc: '주 1회 24시간 단식을 시작합니다. 일반식 날에는 점심 저탄수 + 저녁 무탄수 고단백 식단을 실천합니다.',
+        tip: '2주차부터 오전 중 블랙커피 1잔, 콩류, 견과류 한 줌, 우유(2잔 이하), 천연 치즈가 허용됩니다. 24시간 단식일에는 고강도 운동 대신 적정 수준 운동을 권장합니다.',
+        fastingQuota: 1,
+        meals: [
+          { key: 'breakfast', label: '아침', guide: '단백질 쉐이크 (오전 블랙커피 1잔 허용)' },
+          { key: 'lunch', label: '점심 (저탄수 일반식)', guide: '잡곡밥 1/2공기 + 채소·버섯·해조류 + 충분한 단백질' },
+          { key: 'snack', label: '오후 간식', guide: '단백질 쉐이크 (또는 견과류 한 줌·삶은 달걀)' },
+          { key: 'dinner', label: '저녁 (무탄수 고단백)', guide: '밥 없이 채소 + 등푸른 생선·수육·샤브샤브 등 포만감 있게' }
+        ]
+      },
+      {
+        id: 4,
+        week: 3,
+        dayRange: [15, 21],
+        badge: '3주차 · 4단계',
+        title: '대사유연성 회복 & 신진대사 최적화',
+        desc: '주 2회 24시간 단식(연속 금지)으로 체지방 감량을 가속화하며, 단식 후 고단백 식사로 근손실을 막습니다.',
+        tip: '토마토·단호박·밤·베리류 소량이 추가 허용됩니다. 3주차가 끝났을 때 골격근량이 시작일 수준으로 회복되었다면 4주차로, 아니라면 3주차를 한 번 더 진행하는 것이 좋습니다.',
+        fastingQuota: 2,
+        meals: [
+          { key: 'breakfast', label: '아침', guide: '단백질 쉐이크' },
+          { key: 'lunch', label: '점심 (저탄수 일반식)', guide: '잡곡밥 1/2공기 + 지방 적은 육류·생선·채소 (토마토·단호박 소량 가능)' },
+          { key: 'snack', label: '오후 간식', guide: '단백질 쉐이크 (고강도 운동 시 바나나·고구마 1개 가능, 권장 X)' },
+          { key: 'dinner', label: '저녁 (무탄수 고단백)', guide: '밥 없이 고단백 식사 + 채소 충분히 (근손실 방지)' }
+        ]
+      },
+      {
+        id: 5,
+        week: 4,
+        dayRange: [22, 28],
+        badge: '4주차 · 5단계',
+        title: '체지방 감량 극대화 & 체질 전환',
+        desc: '주 3회 24시간 단식(연속 금지, 단식일 사이 일반식 필수)을 진행하며 점심·저녁 모두 저탄수 식단을 합니다.',
+        tip: '모든 과일이 하루 1개 허용됩니다(아침 섭취 권장). 4주 완료 후 유지기에는 주 1~2회 24시간 단식과 14시간 공복, 매 끼니 채소+단백질 습관을 이어가세요.',
+        fastingQuota: 3,
+        meals: [
+          { key: 'breakfast', label: '아침', guide: '단백질 쉐이크 (과일 하루 1개 아침 섭취 권장)' },
+          { key: 'lunch', label: '점심 (저탄수 일반식)', guide: '잡곡밥 1/2공기 + 채소 + 고단백 반찬' },
+          { key: 'snack', label: '오후 간식', guide: '단백질 쉐이크' },
+          { key: 'dinner', label: '저녁 (저탄수 일반식)', guide: '잡곡밥 소량(또는 무탄수) + 채소 + 고단백 식사' }
+        ]
+      }
+    ];
+
+    const FASTING_DAY_MEALS = [
+      { key: 'breakfast', label: '아침 (단식 중)', guide: '물 또는 허브티만 섭취 (열량 음식 금지)' },
+      { key: 'lunch', label: '점심 (단식 중)', guide: '물·허브티 충분히 마시기 (고강도 운동 피하기)' },
+      { key: 'snack', label: '오후 (단식 마무리)', guide: '이른 저녁까지 24시간 공복 유지' },
+      { key: 'dinner', label: '저녁 (단식 후 회복식)', guide: '근손실 방지를 위해 고단백 + 채소 식사를 포만감 있게 섭취' }
+    ];
+
+    const CORE_RULES = [
+      { key: 'water', label: '하루 물 2L (8컵) 이상 마시기', sub: '수분 트래커 2,000ml 달성 시 자동 체크' },
+      { key: 'fasting14', label: '기본 14시간 공복 유지 (10시간 식사)', sub: '물·허브티 외 음식 섭취 금지' },
+      { key: 'dinnerBefore4h', label: '취침 4시간 전 저녁 식사 완료', sub: '소화와 수면 호르몬 분비 최적화' },
+      { key: 'sleep6h', label: '자정~오전 4시 포함 6시간 이상 숙면', sub: '생체리듬 회복 및 식욕 호르몬 안정' },
+      { key: 'supplements', label: '필수 영양제 섭취', sub: '1~3일차 유산균 중심 / 4일차+ 종합비타민·오메가3·비타민C 등' },
+      { key: 'workout', label: '규칙적인 운동 (주 4회 이상 목표)', sub: '근력 + 인터벌 운동 (단식일은 고강도 피하기)' },
+      { key: 'move30m', label: '오래 앉아있지 않기', sub: '업무·일상 중 30분마다 가볍게 일어나 움직이기' }
+    ];
+
+    const CONDITIONS = [
+      { id: 'great', label: '가뿐함 · 좋음' },
+      { id: 'normal', label: '무난함' },
+      { id: 'hungry', label: '배고픔 · 허기' },
+      { id: 'tired', label: '피로 · 두통' }
+    ];
+
+    const FOODS = [
+      // Stage 1 (Day 1~3)
+      { name: '단백질 쉐이크', minPhase: 1, category: '단백질', note: '물 또는 무가당 두유에 타서 섭취 (남성 1회 순단백질 20~30g, 여성 15~20g 권장)' },
+      { name: '녹황색 채소 (알배추·얼갈이·시금치·양배추·브로콜리·무·당근)', minPhase: 1, category: '채소', note: '1~3일차 허기가 심할 때도 섭취 가능' },
+      { name: '두부 · 연두부', minPhase: 1, category: '단백질', note: '1~3일차 허기 완화용 및 전 기간 단백질 공급원' },
+      { name: '무가당 플레인 요거트', minPhase: 1, category: '유제품', note: '당이 첨가되지 않은 시큼한 플레인 제품만 허용' },
+      { name: '코코넛오일 · 올리브오일 · 냉압착 들기름', minPhase: 1, category: '지방', note: '건강한 지방 보충 및 샐러드 드레싱용' },
+      { name: '양파 · 마늘 · 고춧가루 · 식초 · 후추 · 강황 · 허브', minPhase: 1, category: '향신료', note: '소금 대신 풍미를 살리는 양념으로 활용' },
+      { name: '물 · 녹차 · 허브티', minPhase: 1, category: '음료', note: '하루 물 2L 이상, 단식 시간에도 섭취 가능' },
+
+      // Stage 2 (Day 4~7)
+      { name: '현미잡곡밥 1/2공기 (또는 흰쌀밥 1/3공기)', minPhase: 2, category: '탄수화물', note: '4일차부터 점심 저탄수 일반식에 포함 (저당밥도 양 조절 시 가능)' },
+      { name: '달걀', minPhase: 2, category: '단백질', note: '삶은 달걀은 간식이나 식사 단백질로 우수' },
+      { name: '생선 · 생선회 · 해산물', minPhase: 2, category: '단백질', note: '굴, 조개, 새우, 게, 오징어, 낙지, 문어 등 (참치 통조림은 기름 제거 후)' },
+      { name: '닭고기 (껍질 벗긴 속살)', minPhase: 2, category: '단백질', note: '튀기지 않고 삶거나 구워서 섭취' },
+      { name: '삶은 돼지고기 살코기(수육) · 소고기 살코기 샤브샤브', minPhase: 2, category: '단백질', note: '가급적 굽지 않고 끓이거나 삶은 조리법 권장' },
+      { name: '해조류 (미역·다시마·톳) & 버섯류', minPhase: 2, category: '채소', note: '식이섬유와 미네랄 보충에 필수' },
+      { name: '와사비 · 저염 간장 (약간)', minPhase: 2, category: '향신료', note: '나트륨 과다 섭취에 주의해 소량만 사용' },
+
+      // Stage 3 (Week 2)
+      { name: '블랙커피 (오전 중 1잔)', minPhase: 3, category: '음료', note: '2주차부터 오전에 한해 아메리카노/블랙커피 1잔 허용' },
+      { name: '콩류 (검은콩·병아리콩·완두콩·렌틸콩) & 퀴노아', minPhase: 3, category: '탄수화물', note: '1주차엔 자제하고 2주차부터 밥이나 반찬으로 활용' },
+      { name: '견과류 (하루 한 줌)', minPhase: 3, category: '지방', note: '가염·설탕 코팅 없는 무염 견과류 권장' },
+      { name: '우유 (하루 2잔 이하) & 짜지 않은 천연 치즈', minPhase: 3, category: '유제품', note: '당분 무첨가 제품 선택' },
+      { name: '두부쌈장 · 김치 (약간)', minPhase: 3, category: '반찬', note: '김치는 나트륨이 높으므로 평소보다 적은 양만 섭취' },
+
+      // Stage 4 (Week 3)
+      { name: '토마토 · 방울토마토', minPhase: 4, category: '채소/과일', note: '3주차부터 양 조절하며 섭취 가능' },
+      { name: '단호박 · 밤', minPhase: 4, category: '탄수화물', note: '양 조절 필수' },
+      { name: '베리류 (블루베리 등)', minPhase: 4, category: '과일', note: '플레인 요거트와 함께 소량 허용' },
+      { name: '지방 적은 육류 (닭·소·돼지 살코기)', minPhase: 4, category: '단백질', note: '기름기 적은 부위 중심 (훈제고기도 살코기 위주라면 가능)' },
+      { name: '바나나 또는 찐 고구마 1개 (운동한 날)', minPhase: 4, category: '탄수화물', note: '고강도·근력운동을 열심히 한 날 운동 전후 허용 (간식 남용 비권장)' },
+
+      // Stage 5 (Week 4)
+      { name: '모든 과일 (하루 1개 제한)', minPhase: 5, category: '과일', note: '4주차부터 하루 1개 허용, 아침 섭취 권장' },
+
+      // Forbidden (All weeks)
+      { name: '설탕 · 액상과당 식품 (과자·사탕·아이스크림·주스·커피믹스)', minPhase: 0, category: '금지', note: '혈당 급상승 및 지방 연소 방해' },
+      { name: '밀가루 음식 (빵·케이크·파스타·라면·짜장면·우동)', minPhase: 0, category: '금지', note: '통밀가루 포함 글루텐 및 정제 탄수화물 제한' },
+      { name: '술 (모든 주종)', minPhase: 0, category: '금지', note: '4주 프로그램 중 한 모금도 금지' },
+      { name: '당분 첨가 우유 · 두유 · 비타민C 젤리', minPhase: 0, category: '금지', note: '숨은 당류 섭취 차단' },
+      { name: '포화지방 많은 음식 (삼겹살·갈비·곱창)', minPhase: 0, category: '금지', note: '지방 적은 살코기 부위로 대체' },
+      { name: '트랜스지방 음식 (도넛·냉동피자·튀김·팝콘)', minPhase: 0, category: '금지', note: '염증 유발 및 대사 방해' },
+      { name: '지나치게 짠 음식 (젓갈류·찌개/국 국물)', minPhase: 0, category: '금지', note: '부종 및 식욕 자극 유발' },
+      { name: '고구마 말랭이', minPhase: 0, category: '금지', note: '말리는 과정에서 에너지·당 밀도가 높아져 혈당 급상승' },
+      { name: '제로음료 · 강한 대체당 음료', minPhase: 0, category: '금지', note: '보류 권장 · 4주간 강한 단맛 자체를 멀리하도록 권장' },
+      // User-specific cuts, sauces, spices, cheeses, teas & dining-out
+      { name: '소고기 살코기 (안심·안심추리·우둔·홍두깨·설도·부채살·채끝)', minPhase: 2, category: '육류(추천)', note: '4일차부터 주력 단백질 (1회 150~200g 실용 제안 · 안창살은 지방 손질 후 활용)' },
+      { name: '돼지고기 살코기 (안심·등심·앞다리살·뒷다리살·목살)', minPhase: 2, category: '육류(추천)', note: '4일차부터 활용 · 목살은 지방 적은 부위 선택 (삼겹살·항정살은 포화지방 과다로 비권장)' },
+      { name: '닭다리살(껍질 제거)·닭안심·생오리 가슴살·양고기 살코기', minPhase: 2, category: '육류(추천)', note: '껍질·기름 제거 후 구이·볶음 활용 (훈제오리는 가공육·당류 확인 필요)' },
+      { name: '냉동 스지 (소힘줄)', minPhase: 2, category: '육류(보조)', note: '콜라겐 중심 단백질이므로 일반 육류·WPI 완전 대체보다는 보조용으로 버섯볶음 등에 활용' },
+      { name: '삼대오백 퓨어 WPI · 행복한콩 큰두부 · 포두부', minPhase: 1, category: '단백질', note: '1일차부터 활용 (무가당·무양념 기준 · 두부 100~200g, 포두부 50~100g 제안)' },
+      { name: '무가당 그릭요거트 (매일바이오 무가당 / 매일 무지방)', minPhase: 1, category: '유제품', note: '1일차부터 허용 (실용 1회 80~100g · 시나몬 곁들이기 가능)' },
+      { name: '주력 비전분 채소 (알배추·얼갈이·시금치·숙주·콩나물·애호박·청경채·아스파라거스·꽈리고추)', minPhase: 1, category: '채소', note: '1일차부터 허용 (오이 제외 · 한 끼 200~300g 실용 제안 · 당근·우엉도 허용)' },
+      { name: '아보카도 · 아보카도오일 · 참기름 · 들기름', minPhase: 1, category: '지방', note: '오일류는 1일차부터(5~10ml, 참·들기름 2.5~5ml), 아보카도는 4일차부터(50~100g)' },
+      { name: '하인즈 옐로우 머스타드 · 무가당 피쉬소스 · 순수 카레 향신료', minPhase: 2, category: '소스(실용)', note: '보수적 실용 제안: 4일차부터 적합(1~3일차는 성분 확인 후 소량) · 머스타드 5~10g' },
+      { name: '비비드 소스(바베큐·저당 케첩·저당 굴소스 등) · 저염 쌈장 · 치킨스톡 가루', minPhase: 2, category: '소스(성분확인)', note: '공식 허용 주차 미확인 · 4일차 이후 제품별 당류·전분·나트륨 확인 후 5~15g 소량 고려' },
+      { name: '바질페스토 · 저당 마라소스 · 하이디라오 마라샹궈 · 일반 굴소스 · 냉면육수', minPhase: 3, category: '소스(성분확인)', note: '공식 허용 주차 미확인 · 보수적으로 2주차 이후 원재료·당류 확인 후 소량 검토 (허니머스타드·일반 케첩 보류)' },
+      { name: '순수 향신료 (큐민·훈연 파프리카·라치나타·심플리오가닉·오레가노·로즈마리·강황·가람마살라)', minPhase: 1, category: '향신료', note: '설탕·전분 미첨가 단일 원료 제품은 1일차부터 적합 (혼합 시즈닝은 성분표 필수 확인)' },
+      { name: '천연 치즈 (파르미지아노 레지아노·모짜렐라·하바티·체다·고다·브리)', minPhase: 3, category: '유제품', note: '2주차부터 허용 (파르미지아노 10~20g, 모짜렐라 30~50g 제안 · 구워먹는치즈·스트링치즈는 가공 여부 확인)' },
+      { name: '낫또', minPhase: 3, category: '단백질', note: '콩류 기준 보수적으로 2주차부터 1팩 (첨부 소스 당류 확인 필요)' },
+      { name: '서울우유 무가당 블랙9곡 두유 · 아몬드브리즈 언스위트', minPhase: 1, category: '음료', note: '쉐이크 희석용 · 무가당 두유 1일차~, 아몬드브리즈는 1주차 성분 확인 / 2주차~ 편하게 활용' },
+      { name: '포트넘앤메이슨 가향차 · 녹차 · 우롱차 · 얼그레이', minPhase: 3, category: '음료', note: '1주차는 무카페인 허브티(캐모마일·페퍼민트·루이보스·히비스커스) 우선, 2주차부터 무가당 우림차 허용' },
+      { name: '써브웨이 샐러드 (로티세리 치킨·로스트 치킨·안창비프) · 샐러디', minPhase: 2, category: '외식', note: '4일차부터 드레싱 제외(올리브오일+소금+후추)로 활용, 치즈는 2주차부터 고려' },
+      { name: '무가당 코코넛크림', minPhase: 3, category: '지방(성분확인)', note: '공식 허용 시점 미확인(코코넛오일과 다름) · 초반 보류 후 무가당 영양표 확인해 10~30g 검토' }
+    ];
+
+    const ROADMAP_ITEMS = [
+      { badge: '1주차 (1~3일)', title: '지방 대사 스위치 켜기', desc: '단백질 쉐이크 하루 4회 + 유산균. 장을 비우고 탄수화물 의존도를 낮춥니다.' },
+      { badge: '1주차 (4~7일)', title: '렙틴 저항성 & 지방간 개선', desc: '쉐이크 3회 + 점심 저탄수 일반식(잡곡밥 1/2공기). 종합비타민·오메가3 등 영양제 시작.' },
+      { badge: '2주차 (8~14일)', title: '간헐적 단식 & 인슐린 저항성 개선', desc: '쉐이크 2회 + 점심 저탄수 + 저녁 무탄수 고단백. 주 1회 24시간 단식 및 오전 블랙커피 1잔 허용.' },
+      { badge: '3주차 (15~21일)', title: '대사유연성 회복', desc: '주 2회 24시간 단식(연속 금지). 토마토·단호박·베리류 추가. 종료 시 근육량 회복 여부 확인.' },
+      { badge: '4주차 (22~28일)', title: '안정기 (자유식 아님)', desc: '주 3회 24시간 단식(연속 금지) + 아침·오후 쉐이크 + 점심·저녁 저탄수 식사 유지, 과일 종류 확대.' },
+      { badge: '유지기 (4주 후)', title: '요요 방지 체질 유지', desc: '주 1~2회 24시간 단식 및 14시간 공복 유지, 매 끼니 채소+단백질, 당류·트랜스지방·가공육 최소화.' },
+      { badge: '일탈 복구 원칙', title: '식단을 어겼을 때 대처법', desc: '하루·이틀 계획에서 벗어나도 체지방 감량이 초기화되지 않습니다. 1일차 쉐이크로 되돌아가거나 보상 단식을 추가하지 말고 원래 일정으로 바로 복귀하세요.' }
+    ];
+
+    const QUICK_QUESTIONS = [
+      '아메리카노 마셔도 돼?',
+      '샤브샤브 외식 가능해?',
+      '연어 포케 먹어도 돼?',
+      '제로콜라 괜찮아?',
+      '삼겹살 먹어도 돼?',
+      '김치·쌈밥 가능해?',
+      '알룰로스 써도 돼?',
+      '고구마 먹어도 돼?'
+    ];
+
+    const ASK_KB = [
+      {
+        keywords: ['아메리카노', '블랙커피', '커피', '아아', '에스프레소', '디카페인'],
+        title: '아메리카노 · 블랙커피',
+        minPhase: 3,
+        verdictNote: '2주차(8일차)부터 오전 중 블랙커피 1잔만 허용됩니다. 1주차에는 카페인을 끊고 물·허브티를 마시세요. 설탕·시럽·우유가 들어간 커피믹스나 달콤한 라떼는 전 기간 금지입니다.',
+        alt: '1주차 대체: 물, 루이보스티, 캐모마일 등 무카페인 허브티'
+      },
+      {
+        keywords: ['라떼', '카페라떼', '카푸치노', '바닐라라떼', '돌체라떼', '프라푸치노', '커피믹스'],
+        title: '라떼 · 시럽 커피',
+        minPhase: 0,
+        conditionalMinPhase: 3,
+        verdictNote: '시럽·설탕이 들어간 라떼와 커피믹스는 전 기간 금지입니다. 2주차부터 우유(하루 2잔 이하)와 오전 블랙커피 1잔이 허용되므로, 2주차 이후 무가당 아메리카노 또는 무가당 우유 소량만 넣은 라떼를 오전 1잔 이내로만 제한적으로 고려하세요.',
+        alt: '추천 대체: 2주차부터 오전 블랙커피 1잔'
+      },
+      {
+        keywords: ['샤브샤브', '샤브', '월남쌈'],
+        title: '소고기·채소 샤브샤브',
+        minPhase: 2,
+        verdictNote: '4일차(1주차 2단계) 점심부터, 2~3주차 저녁 무탄수 식사로도 아주 좋은 외식 메뉴입니다! 단, 칼국수·죽·라이스페이퍼(탄수화물)와 설탕이 많이 든 땅콩·칠리 소스는 제외하고 살코기와 채소·버섯 위주로 드세요.',
+        alt: '소스 팁: 간장(저염) 약간 + 와사비 또는 식초·마늘 활용'
+      },
+      {
+        keywords: ['포케', '연어포케', '연어 포케', '샐러드볼', '샐러드'],
+        title: '연어 포케 · 샐러드',
+        minPhase: 2,
+        verdictNote: '4일차부터 점심 저탄수 일반식으로 추천합니다. 현미밥은 반 공기 이하로 조절하고, 설탕·마요네즈 기반 달콤한 드레싱 대신 올리브오일·식초·와사비·저염간장을 선택하세요. 2~3주차 저녁에는 밥을 빼고 드세요. (1~3일차에는 녹황색 채소+두부+올리브오일만 허용)',
+        alt: '토핑 팁: 연어·닭가슴살·달걀·두부·해조류 추가, 옥수수·크런치 토핑 제외'
+      },
+      {
+        keywords: ['회', '사시미', '초밥', '스시', '물회', '연어회', '광어'],
+        title: '생선회 · 해산물 (초밥 주의)',
+        minPhase: 2,
+        verdictNote: '생선회와 해산물은 4일차부터 훌륭한 단백질원입니다! 단, 초장은 당류가 높으니 와사비+저염간장 약간만 곁들이세요. 초밥(단촛물+흰쌀밥)과 물회(달콤한 육수·국수)는 탄수화물·당류가 높아 피하는 것이 좋습니다.',
+        alt: '추천 주문: 모둠회 + 미역국(건더기 위주) + 쌈 채소'
+      },
+      {
+        keywords: ['삼겹살', '갈비', '곱창', '대창', '막창', '차돌박이', '항정살'],
+        title: '삼겹살 · 갈비 · 곱창 (고포화지방 육류)',
+        minPhase: 0,
+        verdictNote: '포화지방 함량이 높아 스위치온 4주 전 기간 금지 식품입니다. 회식이나 외식 시에는 지방이 적은 살코기 부위(수육, 샤브샤브, 안심·목살 살코기, 생선구이)로 대체하세요.',
+        alt: '회식 대체: 소고기 샤브샤브, 돼지고기 수육(살코기), 생선회, 구운 닭가슴살'
+      },
+      {
+        keywords: ['수육', '보쌈', '족발'],
+        title: '수육 · 보쌈 (족발 주의)',
+        minPhase: 2,
+        verdictNote: '삶은 돼지고기 살코기(수육)는 4일차부터 허용됩니다! 비계는 떼어내고 살코기 위주로 드세요. 보쌈김치·쌈장은 당류와 나트륨이 높으므로 1주차엔 피하고 2주차부터 아주 소량만 곁들이세요. 양념이 강한 족발은 비권장입니다.',
+        alt: '추천 조합: 살코기 수육 + 생마늘 + 쌈 채소'
+      },
+      {
+        keywords: ['쌈밥', '백반', '한정식', '구내식당', '사내식당'],
+        title: '쌈밥 · 백반 · 구내식당',
+        minPhase: 2,
+        verdictNote: '4일차부터 점심 식사로 좋습니다. 현미·잡곡밥 1/2공기(흰쌀밥은 1/3공기)만 덜어 먹고, 생선·두부·달걀·살코기 반찬과 채소를 충분히 드세요. 국물과 짠 장아찌·젓갈, 달콤한 조림 반찬은 피하세요.',
+        alt: '저녁 외식 시: 2~3주차 저녁에는 밥을 빼고 채소+단백질 반찬만 섭취'
+      },
+      {
+        keywords: ['김치', '깍두기', '겉절이'],
+        title: '김치',
+        minPhase: 3,
+        verdictNote: '2주차(8일차)부터 적은 양만 허용됩니다. 김치는 나트륨 함량이 높고 설탕이 들어간 경우도 있어 1주차에는 자제하고, 2주차 이후에도 평소보다 적게 드세요.',
+        alt: '1주차 대체: 생채소(양배추, 무, 브로콜리)'
+      },
+      {
+        keywords: ['찌개', '순두부', '순두부찌개', '된장찌개', '김치찌개', '국밥', '설렁탕', '곰탕', '미역국'],
+        title: '찌개 · 국류 (국물 주의)',
+        minPhase: 2,
+        verdictNote: '4일차부터 순두부·두부·해산물·살코기·미역 등 건더기 위주로 섭취할 수 있습니다. 단, 찌개와 국의 국물은 나트륨이 매우 높아 금지 대상이므로 국물은 남기고 건더기만 드세요.',
+        alt: '추천 주문: 해물순두부(건더기 위주), 맑은 미역국(건더기)'
+      },
+      {
+        keywords: ['제로콜라', '제로', '제로사이다', '나랑드', '탄산음료', '콜라', '사이다', '에이드', '주스'],
+        title: '제로음료 · 탄산음료 · 주스',
+        minPhase: 0,
+        verdictNote: '설탕이 든 청량음료·주스는 절대 금지이며, 제로콜라 같은 강한 단맛의 대체당 음료도 4주간 단맛 자체를 멀리하기 위해 피하도록 권장합니다.',
+        alt: '추천 대체: 무향·무가당 탄산수, 물, 녹차, 허브티'
+      },
+      {
+        keywords: ['알룰로스', '스테비아', '에리스리톨', '대체당', '감미료'],
+        title: '알룰로스 · 대체당',
+        minPhase: 0,
+        conditionalMinPhase: 2,
+        verdictNote: '1~3일차에는 피하고, 4일차 이후 식사 조리 시 약간의 간을 맞추는 소량 사용은 허용되기도 하지만, 4주 프로그램 동안은 단맛에 대한 갈망을 끊는 것이 핵심이므로 가급적 최소화하세요.',
+        alt: '풍미 대체: 식초, 마늘, 양파, 후추, 강황, 허브'
+      },
+      {
+        keywords: ['술', '맥주', '소주', '와인', '하이볼', '막걸리', '위스키', '음주', '무알콜'],
+        title: '술 (모든 주종)',
+        minPhase: 0,
+        verdictNote: '종류에 관계없이 4주 프로그램 중 한 모금도 절대 금지입니다! 알코올은 지방 연소를 즉시 중단시키고 간 해독을 방해합니다.',
+        alt: '회식 대체: 무가당 탄산수 + 레몬 조각 또는 물'
+      },
+      {
+        keywords: ['치킨', '후라이드', '양념치킨', '교촌', '튀김', '돈까스', '탕수육', '피자', '햄버거'],
+        title: '치킨 · 튀김 · 피자 · 버거',
+        minPhase: 0,
+        verdictNote: '밀가루 튀김옷, 트랜스지방, 포화지방, 설탕 양념이 모두 포함되어 전 기간 절대 금지입니다.',
+        alt: '대체 메뉴: 4일차부터 껍질 벗긴 닭가슴살·닭안심 구이 또는 삶은 닭고기'
+      },
+      {
+        keywords: ['라면', '파스타', '빵', '케이크', '짜장면', '짬뽕', '우동', '국수', '칼국수', '떡볶이', '만두', '밀가루', '통밀'],
+        title: '밀가루 음식 · 면류 · 빵 · 떡',
+        minPhase: 0,
+        verdictNote: '빵, 라면, 파스타, 국수, 떡볶이 등 밀가루·정제 탄수화물 음식은 전 기간 금지입니다. 통밀가루도 글루텐 민감도와 혈당 영향을 고려해 프로그램 중에는 끊는 것이 좋습니다.',
+        alt: '대체 메뉴: 4일차부터 점심 현미·잡곡밥 1/2공기, 두부면(성분 확인)'
+      },
+      {
+        keywords: ['마라탕', '마라샹궈', '훠궈'],
+        title: '마라탕 · 마라샹궈',
+        minPhase: 0,
+        verdictNote: '기름·나트륨이 매우 높고 당면·분모자·피시볼 등 가공 탄수화물이 많아 비권장(금지 수준)입니다. 비슷한 메뉴가 당길 때는 맑은 육수 샤브샤브로 대체하세요.',
+        alt: '추천 대체: 4일차부터 맑은 육수 소고기·채소 샤브샤브'
+      },
+      {
+        keywords: ['고구마', '찐고구마', '군고구마', '바나나'],
+        title: '찐 고구마 · 바나나',
+        minPhase: 4,
+        verdictNote: '3주차(15일차)부터 고강도·근력운동을 열심히 한 날에 한해 운동 전후 1개 허용됩니다(권장 사항은 아니며 간식 남용 주의). 1~2주차에는 금지입니다.',
+        alt: '간식 대체: 단백질 쉐이크, 삶은 달걀, 2주차부터 무염 견과류 한 줌'
+      },
+      {
+        keywords: ['말랭이', '고구마말랭이', '건과일', '건포도'],
+        title: '고구마 말랭이 · 건과일',
+        minPhase: 0,
+        verdictNote: '말리는 과정에서 에너지 밀도와 당 함량이 급격히 높아져 혈당을 빠르게 올리므로 전 기간 금지 식품입니다.',
+        alt: '추천 대체: 3주차 고강도 운동 시 찐 고구마 1개 또는 4주차 생과일 하루 1개'
+      },
+      {
+        keywords: ['과일', '사과', '딸기', '귤', '오렌지', '포도', '수박', '배', '복숭아', '키위'],
+        title: '과일류',
+        minPhase: 5,
+        verdictNote: '일반 과일은 4주차(22일차)부터 하루 1개(아침 섭취 권장) 허용됩니다. 단, 블루베리 등 베리류 소량과 토마토는 3주차부터 허용됩니다.',
+        alt: '3주차 허용: 토마토, 방울토마토, 베리류 소량(요거트와 함께)'
+      },
+      {
+        keywords: ['토마토', '방울토마토', '단호박', '밤', '블루베리', '베리'],
+        title: '토마토 · 단호박 · 밤 · 베리류',
+        minPhase: 4,
+        verdictNote: '3주차(15일차)부터 양을 조절하며 섭취할 수 있습니다. 블루베리 등 베리류는 무가당 플레인 요거트에 소량 곁들여 드세요.',
+        alt: '1~2주차 대체: 알배추, 시금치, 숙주, 애호박, 양배추 등 비전분 채소'
+      },
+      {
+        keywords: ['견과류', '아몬드', '호두', '캐슈넛', '땅콩', '피스타치오'],
+        title: '견과류 (무염)',
+        minPhase: 3,
+        verdictNote: '2주차(8일차)부터 하루 한 줌(무염·무가당) 허용됩니다. 허니버터·설탕 코팅·가염 제품은 피하세요.',
+        alt: '1주차 간식: 단백질 쉐이크, 허기 시 두부·알배추·무가당 그릭요거트'
+      },
+      {
+        keywords: ['우유', '치즈', '모짜렐라', '스트링치즈', '그릭요거트', '요거트'],
+        title: '유제품 (요거트 · 우유 · 치즈)',
+        minPhase: 3,
+        verdictNote: '무가당 플레인 요거트(당류 무첨가)는 1일차부터 허용됩니다! 우유(하루 2잔 이하)와 짜지 않은 천연 치즈는 2주차(8일차)부터 허용되며, 당분 첨가 우유·가당 요거트는 전 기간 금지입니다.',
+        alt: '1주차 가능: 무가당 플레인 요거트'
+      },
+      {
+        keywords: ['두부', '연두부', '알배추', '시금치', '숙주', '콩나물', '애호박', '양배추', '브로콜리', '당근', '채소'],
+        title: '두부 · 녹황색 채소',
+        minPhase: 1,
+        verdictNote: '1일차부터 전 기간 허용되는 핵심 식품입니다! 1~3일차 쉐이크 집중기에도 허기가 심할 때 든든하게 드실 수 있습니다.',
+        alt: '추천 활용: 올리브오일·식초·후추를 곁들인 두부 샐러드'
+      },
+      {
+        keywords: ['달걀', '계란', '삶은달걀', '반숙란', '닭가슴살', '생선', '고등어', '연어', '참치', '오징어', '새우', '해산물', '버섯', '미역'],
+        title: '달걀 · 닭가슴살 · 생선 · 해산물 · 버섯 · 해조류',
+        minPhase: 2,
+        verdictNote: '4일차(1주차 2단계)부터 매일 충분히 챙겨 먹어야 하는 핵심 단백질·식이섬유 식품입니다. 참치 통조림은 기름을 꼭 짜내고 드세요.',
+        alt: '조리 팁: 튀김 대신 삶기·찌기·에어프라이어·샤브샤브 권장'
+      },
+      {
+        keywords: ['소시지', '닭가슴살소시지', '햄', '베이컨', '스팸', '가공육', '어묵'],
+        title: '가공육 · 소시지 · 햄 · 어묵',
+        minPhase: 0,
+        verdictNote: '햄·베이컨·어묵 등 가공육은 나트륨, 포화지방, 전분·당류가 많아 피해야 합니다. 닭가슴살 소시지도 설탕·전분·나트륨 함량을 확인해 가급적 원물 닭가슴살이나 삶은 달걀로 대체하세요.',
+        alt: '추천 대체: 원물 닭가슴살, 삶은 달걀, 두부, 생선'
+      },
+      {
+        keywords: ['훈제', '훈제오리', '훈제닭', '소고기', '돼지고기', '스테이크'],
+        title: '육류 · 훈제고기 (살코기 위주)',
+        minPhase: 4,
+        verdictNote: '삶은 돼지고기 살코기(수육)·소고기 샤브샤브는 4일차부터 가능하며, 지방 적은 일반 육류(안심·우둔 등)는 3주차부터 폭넓게 허용됩니다. 훈제고기도 기름기 적은 살코기 부위라면 가능합니다.',
+        alt: '조리 팁: 굽기보다 삶거나 찌는 조리법 권장'
+      },
+      {
+        keywords: ['밥', '현미밥', '잡곡밥', '흰쌀밥', '저당밥', '햇반', '콩밥'],
+        title: '밥류 (잡곡밥 · 흰쌀밥 · 저당밥)',
+        minPhase: 2,
+        verdictNote: '4일차부터 점심에 현미·잡곡밥 1/2공기 또는 흰쌀밥 1/3공기가 허용됩니다(저당밥도 양 조절 시 가능). 콩밥은 콩류가 허용되는 2주차부터 드시고, 2~3주차 저녁에는 밥 없이 무탄수로 드세요.',
+        alt: '4주차 저녁: 저탄수 식단으로 밥 소량 가능'
+      },
+      {
+        keywords: ['콩', '검은콩', '병아리콩', '렌틸콩', '완두콩', '퀴노아', '두부쌈장'],
+        title: '콩류 · 퀴노아 · 두부쌈장',
+        minPhase: 3,
+        verdictNote: '1주차에는 자제하고 2주차(8일차)부터 허용됩니다. 콩밥이나 샐러드 토핑, 구운 콩 간식으로 활용하기 좋습니다.',
+        alt: '1주차 대체: 두부, 연두부'
+      },
+      {
+        keywords: ['콤부차', '매실차', '유자차', '홍차', '녹차', '허브티', '탄산수', '두유'],
+        title: '차 · 음료 · 두유',
+        minPhase: 1,
+        verdictNote: '물, 녹차, 무카페인 허브티, 무가당 두유, 무향 탄산수는 1일차부터 가능합니다. 단, 당분·과즙이 첨가된 콤부차·매실차·유자차·가당 두유는 전 기간 금지입니다.',
+        alt: '성분 확인: 당류 0g 여부 필수 체크'
+      },
+      {
+        keywords: ['젤리', '비타민젤리', '한약', '영양제', '유산균'],
+        title: '영양제 · 비타민 젤리 · 한약',
+        minPhase: 1,
+        verdictNote: '1~3일차는 유산균(프로바이오틱스) 중심, 4일차부터 종합비타민·오메가3·비타민C·CoQ10 섭취를 권장합니다. 단, 당분이 든 비타민 젤리와 간에 무리를 줄 수 있는 한약은 금지합니다.',
+        alt: '권장 형태: 무가당 캡슐·정제 형태 영양제'
+      },
+      {
+        keywords: ['써브웨이', '서브웨이', '샐러디'],
+        title: '써브웨이 · 샐러디 외식',
+        minPhase: 2,
+        verdictNote: '4일차부터 샐러드 형태(로티세리 바비큐 치킨, 로스트 치킨, 안창비프 샐러드, 로스트닭다리살 샐러디 등)로 활용 가능합니다. 드레싱은 제외하고 올리브오일+소금+후추를 선택하며, 치즈는 2주차부터 고려하세요.',
+        alt: '주의: 오이 제외 요청, 고기 밑간·토핑 당류 확인'
+      },
+      {
+        keywords: ['포트넘', '포트넘앤메이슨', '얼그레이', '홍차', '우롱차', '커피빈', '투썸'],
+        title: '포트넘앤메이슨 · 홍차 · 카페 음료',
+        minPhase: 3,
+        verdictNote: '1주차에는 무카페인 허브티(캐모마일·페퍼민트·루이보스·히비스커스)를 우선 선택하고, 2주차부터 무가당 우림차(얼그레이·카운티스 그레이·녹차·우롱차)와 오전 블랙커피 1잔을 허용합니다. 과일청·시럽·티라떼는 금지입니다.',
+        alt: '체크 포인트: 가향차는 과일 조각 자체가 아니라 실제 첨가당 유무를 확인'
+      },
+      {
+        keywords: ['비비드', '바베큐소스', '굴소스', '머스타드', '하인즈', '바질페스토', '치킨스톡', '카레', '냉면육수', '쌈장'],
+        title: '시판 소스 · 조미료 (성분 기반 보수적 적용)',
+        minPhase: 2,
+        verdictNote: '박용우 박사의 제품별 공식 허용 주차는 없으므로 성분 기반 실용 기준을 적용합니다. 하인즈 옐로우 머스타드·저염 간장·두부쌈장·무가당 피쉬소스는 4일차부터 적합하며, 비비드 저당 소스·치킨스톡은 4일차 이후, 바질페스토·저당 마라소스·일반 굴소스 등은 2주차 이후 당류·전분 확인 후 5~15g 소량 고려하세요.',
+        alt: '전 기간 보류: 허니머스타드, 일반 케첩'
+      },
+      {
+        keywords: ['안심추리', '우둔', '홍두깨', '설도', '부채살', '채끝', '안창살', '목살', '앞다리살', '뒷다리살', '양고기', '생오리', '스지'],
+        title: '소고기·돼지고기·양고기·생오리·스지',
+        minPhase: 2,
+        verdictNote: '4일차부터 육류 살코기 중심(안심·안심추리·우둔·채끝·목살·앞다리살·닭다리살 껍질 제거·생오리 가슴살·양고기 살코기)으로 한 끼 150~200g 실용 구성을 추천합니다. 스지는 콜라겐 중심이라 주력 단백질 보조용으로 쓰세요.',
+        alt: '비권장 부위: 삼겹살, 항정살, 차돌박이(고포화지방)'
+      },
+      {
+        keywords: ['파르미지아노', '모짜렐라', '하바티', '체다', '구워먹는치즈', '스트링치즈'],
+        title: '천연 치즈 (2주차~)',
+        minPhase: 3,
+        verdictNote: '천연 치즈(파르미지아노 10~20g, 모짜렐라 30~50g, 하바티·체다 20~30g)는 2주차부터 허용됩니다. 구워먹는치즈·스트링치즈는 가공 여부와 원재료를 확인 후 선택하세요.',
+        alt: '1주차 대체: 무가당 그릭요거트 80~100g'
+      },
+      {
+        keywords: ['낫또', '코코넛크림', '아몬드브리즈'],
+        title: '낫또 · 아몬드브리즈 · 코코넛크림',
+        minPhase: 3,
+        verdictNote: '아몬드브리즈 언스위트는 쉐이크 희석용으로 활용(1주차 성분 확인 / 2주차~ 무난), 낫또는 콩류 기준 보수적으로 2주차부터 1팩(소스 당류 주의), 무가당 코코넛크림은 공식 시점 미확인이므로 초반 보류 후 영양표 확인해 10~30g 검토하세요.',
+        alt: '1주차 쉐이크 희석 추천: 물 또는 서울우유 무가당 블랙9곡 두유'
+      },
+      {
+        keywords: ['어겼', '치팅', '망했', '먹어버렸', '복구', '초기화', '회식'],
+        title: '식단을 어겼을 때 복구 가이드',
+        minPhase: 1,
+        verdictNote: '하루나 이틀 계획에서 벗어났다고 체지방 감량이 초기화되지는 않습니다! 처음부터 1~3일차 쉐이크 단계로 되돌아가거나 보상 단식을 억지로 추가하지 말고, 다음 끼니부터 원래 예정된 주차 일정으로 자연스럽게 복귀하세요.',
+        alt: '핵심 원칙: 자책·보상 단식 금지 → 원래 일정 복귀'
+      }
+    ];
+
+    function getTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    const PERSONAL_28DAY_MENU = {
+      4: { lunch: '목살 숙주볶음 + 시금치무침 + 현미밥' },
+      5: { lunch: '소고기 안심추리 구이 + 애호박볶음 + 알배추찜 + 현미밥' },
+      6: { lunch: '닭다리살 파프리카구이 + 버섯볶음 + 콩나물무침 + 현미밥' },
+      7: { lunch: '안창살 샤브샤브 + 얼갈이무침 + 현미밥' },
+      8: { lunch: '목살 숙주볶음 + 현미밥', dinner: '닭다리살 버섯구이' },
+      9: { lunch: '안심추리·애호박볶음 + 현미밥', dinner: '양고기 큐민구이 + 알배추' },
+      10: { lunch: '권장 24시간 단식일 (이동 가능)', dinner: '목살수육 + 콩나물·얼갈이', suggestFast: true },
+      11: { lunch: '닭안심 간장볶음 + 현미밥', dinner: '소고기 버섯 샤브샤브' },
+      12: { lunch: '돼지 앞다리살·숙주볶음 + 현미밥', dinner: '생오리·양배추볶음' },
+      13: { lunch: '소고기 안심구이 + 시금치 + 현미밥', dinner: '닭다리살 + 애호박·모짜렐라' },
+      14: { lunch: '목살 꽈리고추볶음 + 현미밥', dinner: '양고기 + 버섯·아스파라거스' },
+      15: { lunch: '소고기 버섯볶음 + 시금치 + 현미밥', dinner: '닭다리살 + 애호박' },
+      16: { lunch: '권장 24시간 단식일 (이동 가능)', dinner: '목살수육 + 알배추·숙주', suggestFast: true },
+      17: { lunch: '양고기 큐민볶음 + 현미밥', dinner: '안심구이 + 버섯·아스파라거스' },
+      18: { lunch: '닭안심 간장볶음 + 현미밥', dinner: '생오리 + 얼갈이·양배추' },
+      19: { lunch: '권장 24시간 단식일 (이동 가능)', dinner: '소고기 샤브샤브', suggestFast: true },
+      20: { lunch: '돼지 안심·꽈리고추볶음 + 현미밥', dinner: '닭다리살 + 구워먹는치즈·버섯' },
+      21: { lunch: '안창살 + 콩나물·애호박 + 현미밥', dinner: '양고기 파프리카구이 + 숙주' },
+      22: { lunch: '목살·숙주볶음 + 현미밥', dinner: '닭안심 버섯구이' },
+      23: { lunch: '권장 24시간 단식일 (이동 가능)', dinner: '안심구이 + 시금치·알배추', suggestFast: true },
+      24: { lunch: '양고기 큐민볶음 + 현미밥', dinner: '돼지 안심 + 애호박·버섯' },
+      25: { lunch: '권장 24시간 단식일 (이동 가능)', dinner: '닭다리살 + 얼갈이·콩나물', suggestFast: true },
+      26: { lunch: '소고기 채끝구이 + 현미밥', dinner: '생오리 양배추볶음' },
+      27: { lunch: '권장 24시간 단식일 (이동 가능)', dinner: '목살수육 + 숙주·버섯', suggestFast: true },
+      28: { lunch: '닭다리살 파프리카구이 + 현미밥', dinner: '소고기 + 모짜렐라 버섯구이' }
+    };
+
+    const MEAT_RECIPES = [
+      { title: '양꼬치풍 양고기볶음', ingredients: '양고기 180g, 큐민 파우더 1~2g, 훈연 파프리카 1g, 고춧가루 0.5g, 소금 0.5g, 후추 약간, 버섯·숙주 250g', steps: '고기를 먼저 익힌 뒤 향신료를 넣고 짧게 볶아 마무리합니다.' },
+      { title: '바비큐풍 닭다리살구이', ingredients: '껍질 제거 닭다리살 180g, 훈연 파프리카 2g, 소금 0.5g, 후추 약간, 아보카도오일 5ml, 하인즈 머스타드 5g', steps: '향신료로 밑간해 노릇하게 구운 뒤 머스타드를 곁들여 드세요.' },
+      { title: '목살 숙주 간장볶음', ingredients: '목살 180g, 숙주 150g, 새송이버섯 100g, 저염 간장 5~10ml, 후추 약간', steps: '목살을 볶아 나온 기름을 활용해 버섯과 숙주를 센 불에 빠르게 익힙니다.' },
+      { title: '스지 버섯볶음', ingredients: '삶은 스지 100g, 소고기 살코기 100g, 버섯 150g, 애호박 100g, 저염 간장 5ml, 후추 약간', steps: '냉동 스지는 해동 후 한 번 데치고 새 물에 충분히 삶아 살코기·채소와 함께 볶습니다.' }
+    ];
+
+    const VEG_RECIPES = [
+      { title: '애호박·버섯 간장볶음', ingredients: '애호박 100g, 버섯 100g, 아보카도오일 5ml, 저염 간장 5ml, 후추', steps: '버섯을 먼저 볶아 수분을 날리고 애호박과 간장을 넣어 마무리합니다.' },
+      { title: '시금치 들기름무침', ingredients: '시금치 150g, 들기름 3ml, 저염 간장 3ml', steps: '시금치를 데쳐 물기를 짠 뒤 양념에 가볍게 무칩니다.' },
+      { title: '숙주·팽이버섯볶음', ingredients: '숙주 150g, 팽이버섯 100g, 저염 간장 5ml, 후추, 아보카도오일 5ml', steps: '센 불에서 짧게 볶아 아삭한 식감을 유지합니다.' },
+      { title: '콩나물 참기름무침', ingredients: '콩나물 150g, 참기름 3ml, 소금 약간, 고춧가루(선택)', steps: '콩나물을 충분히 익힌 뒤 물기를 제거하고 무칩니다.' },
+      { title: '알배추찜', ingredients: '알배추 200g, 저염 간장 5ml, 식초 5ml, 물 5ml', steps: '알배추를 찐 뒤 간장·식초·물을 섞은 소스를 곁들입니다.' },
+      { title: '얼갈이 들기름무침', ingredients: '얼갈이 150g, 저염 간장 3ml, 들기름 3ml', steps: '부드럽게 데쳐 물기를 짠 뒤 들기름·간장에 무칩니다.' },
+      { title: '아스파라거스·버섯구이', ingredients: '아스파라거스 100g, 새송이버섯 100g, 아보카도오일 5ml, 소금, 후추', steps: '팬에서 노릇하게 구워 스테이크나 구운 고기에 곁들입니다.' }
+    ];
+
+    const SHOPPING_GROUPS = [
+      { category: '단백질 (11)', items: ['삼대오백 퓨어 WPI', '돼지고기 목살', '돼지고기 안심·앞다리살', '소고기 안심·안심추리', '소고기 안창살', '닭다리살·닭안심', '양고기', '생오리', '냉동 스지', '행복한콩 큰두부', '달걀'] },
+      { category: '채소 (14 · 오이 제외)', items: ['콩나물', '숙주', '시금치', '알배추', '얼갈이배추', '애호박', '새송이버섯', '느타리버섯', '팽이버섯', '표고버섯', '양배추', '아스파라거스', '청경채', '꽈리고추'] },
+      { category: '탄수화물 · 유제품 (8)', items: ['현미·잡곡밥', '무가당 두유', '아몬드브리즈 언스위트', '무가당 그릭요거트', '모짜렐라 (2주차~)', '파르미지아노 레지아노 (2주차~)', '블루베리 (3주차~)', '대저토마토 (3주차~)'] },
+      { category: '소스 · 오일 · 향신료 (12)', items: ['소금', '후추', '저염 간장', '하인즈 옐로우 머스타드', '무가당 식초', '큐민 파우더', '라치나타 또는 심플리오가닉 파프리카', '고춧가루', '아보카도오일', '올리브오일', '참기름', '들기름'] }
+    ];
+
+    const SUPPLEMENT_GROUPS = [
+      {
+        slot: 'morning_empty',
+        timeLabel: '기상 직후 · 아침 공복',
+        badgeClass: 'bg-sky-50 text-sky-700',
+        items: [
+          { key: 'probiotics_am', name: '유산균 (프로바이오틱스)', minPhase: 1, optional: false, note: 'NOW Probiotic-10 / 락토핏 등 · 물과 함께 공복 섭취' }
+        ]
+      },
+      {
+        slot: 'morning_meal',
+        timeLabel: '아침 식후 (쉐이크 후)',
+        badgeClass: 'bg-emerald-50 text-emerald-700',
+        items: [
+          { key: 'multivitamin', name: '종합비타민', minPhase: 2, optional: false, note: '고려은단 / 종근당건강 등 · 4일차부터 시작' },
+          { key: 'vitamin_c', name: '비타민 C', minPhase: 2, optional: false, note: '고려은단 비타민C 1000 등 · 종합비타민 중복 함량 확인' },
+          { key: 'coq10', name: '코엔자임 Q10 · 알파리포산', minPhase: 2, optional: true, note: 'Qunol / Nutricost 등 · 선택 섭취' }
+        ]
+      },
+      {
+        slot: 'lunch_meal',
+        timeLabel: '점심 식후 (일반식 직후)',
+        badgeClass: 'bg-amber-50 text-amber-700',
+        items: [
+          { key: 'omega3', name: '오메가3 지방산', minPhase: 2, optional: false, note: '지용성 · 일반식 직후 섭취 시 흡수율 상승' },
+          { key: 'vitamin_d', name: '비타민 D', minPhase: 2, optional: false, note: '지용성 · 점심 식사와 함께 섭취 권장' }
+        ]
+      },
+      {
+        slot: 'evening_night',
+        timeLabel: '저녁 식후 · 취침 전',
+        badgeClass: 'bg-violet-50 text-violet-700',
+        items: [
+          { key: 'cal_mag', name: '칼슘 · 마그네슘', minPhase: 2, optional: false, note: '단일 마그네슘 등 · 근육 이완 및 6시간 숙면 보조' }
+        ]
+      }
+    ];
+
+    function getActiveSupplementsForDay(dayNum) {
+      const phase = getPhaseForDay(dayNum);
+      const result = [];
+      for (const group of SUPPLEMENT_GROUPS) {
+        const items = group.items.filter(it => phase.id >= it.minPhase);
+        if (items.length > 0) {
+          result.push({ ...group, items });
+        }
+      }
+      return result;
+    }
+
+    function createEmptySupplements() {
+      return {
+        probiotics_am: false,
+        multivitamin: false,
+        vitamin_c: false,
+        coq10: false,
+        omega3: false,
+        vitamin_d: false,
+        cal_mag: false
+      };
+    }
+
+    function createEmptyDay() {
+      return {
+        isFasting24: false,
+        meals: { breakfast: false, lunch: false, snack: false, dinner: false },
+        mealNotes: { breakfast: '', lunch: '', snack: '', dinner: '' },
+        waterMl: 0,
+        supplements: createEmptySupplements(),
+        rules: {
+          water: false,
+          fasting14: false,
+          dinnerBefore4h: false,
+          sleep6h: false,
+          supplements: false,
+          workout: false,
+          move30m: false
+        },
+        weight: '',
+        muscle: '',
+        condition: '',
+        note: ''
+      };
+    }
+
+    function createDefaultState() {
+      const days = {};
+      for (let i = 1; i <= 28; i++) {
+        days[i] = createEmptyDay();
+      }
+      return {
+        startDate: getTodayStr(),
+        firstMealTime: '08:00',
+        selectedDay: 1,
+        activeTab: 'today',
+        foodSubTab: 'dict',
+        foodFilter: 'current',
+        foodQuery: '',
+        shoppingChecked: {},
+        askHistory: [],
+        timer: {
+          mode: '14h',
+          isRunning: false,
+          startTimestamp: null
+        },
+        days
+      };
+    }
+
+    function loadState() {
+      const fallback = createDefaultState();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return fallback;
+        const merged = {
+          ...fallback,
+          ...parsed,
+          firstMealTime: parsed.firstMealTime || '08:00',
+          foodSubTab: parsed.foodSubTab || 'dict',
+          shoppingChecked: (parsed.shoppingChecked && typeof parsed.shoppingChecked === 'object') ? parsed.shoppingChecked : {},
+          askHistory: Array.isArray(parsed.askHistory) ? parsed.askHistory : [],
+          timer: { ...fallback.timer, ...(parsed.timer || {}) },
+          days: {}
+        };
+        for (let i = 1; i <= 28; i++) {
+          const d = (parsed.days && parsed.days[i]) || {};
+          merged.days[i] = {
+            ...createEmptyDay(),
+            ...d,
+            meals: { ...createEmptyDay().meals, ...(d.meals || {}) },
+            mealNotes: { ...createEmptyDay().mealNotes, ...(d.mealNotes || {}) },
+            supplements: { ...createEmptySupplements(), ...(d.supplements || {}) },
+            rules: { ...createEmptyDay().rules, ...(d.rules || {}) }
+          };
+        }
+        merged.selectedDay = Math.min(28, Math.max(1, Number(merged.selectedDay) || 1));
+        return merged;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    let state = loadState();
+    let timerIntervalId = null;
+    let bodyChartInstance = null;
+    let toastTimeoutId = null;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage errors in restricted environments
+      }
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toast-msg');
+      if (!toast || !msgEl) return;
+      msgEl.textContent = message;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      if (toastTimeoutId) clearTimeout(toastTimeoutId);
+      toastTimeoutId = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function getPhaseForDay(dayNum) {
+      return PHASES.find(p => dayNum >= p.dayRange[0] && dayNum <= p.dayRange[1]) || PHASES[0];
+    }
+
+    function getWeekForDay(dayNum) {
+      return Math.ceil(dayNum / 7);
+    }
+
+    function getDateLabelForDay(dayNum) {
+      if (!state.startDate) return '';
+      const parts = state.startDate.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return '';
+      const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+      dt.setDate(dt.getDate() + (dayNum - 1));
+      const daysKo = ['일', '월', '화', '수', '목', '금', '토'];
+      return `${dt.getMonth() + 1}월 ${dt.getDate()}일 (${daysKo[dt.getDay()]})`;
+    }
+
+    function getDayCompletionPercent(dayNum) {
+      const d = state.days[dayNum];
+      if (!d) return 0;
+      const mealDone = Object.values(d.meals).filter(Boolean).length;
+      const ruleDone = Object.values(d.rules).filter(Boolean).length;
+      return Math.round(((mealDone + ruleDone) / 11) * 100);
+    }
+
+    function hasAnyLog(dayNum) {
+      const d = state.days[dayNum];
+      if (!d) return false;
+      const mealDone = Object.values(d.meals).some(Boolean);
+      const ruleDone = Object.values(d.rules).some(Boolean);
+      const suppDone = d.supplements && Object.values(d.supplements).some(Boolean);
+      return mealDone || ruleDone || suppDone || d.waterMl > 0 || d.isFasting24 || Boolean(d.weight) || Boolean(d.muscle) || Boolean(d.note);
+    }
+
+    function getWeekFastingCount(weekNum) {
+      const start = (weekNum - 1) * 7 + 1;
+      const end = weekNum * 7;
+      let count = 0;
+      for (let i = start; i <= end; i++) {
+        if (state.days[i] && state.days[i].isFasting24) count++;
+      }
+      return count;
+    }
+
+    function getWeekWorkoutCount(weekNum) {
+      const start = (weekNum - 1) * 7 + 1;
+      const end = weekNum * 7;
+      let count = 0;
+      for (let i = start; i <= end; i++) {
+        if (state.days[i] && state.days[i].rules.workout) count++;
+      }
+      return count;
+    }
+
+    function isConsecutiveFasting(dayNum) {
+      const cur = state.days[dayNum];
+      if (!cur || !cur.isFasting24) return false;
+      const prev = dayNum > 1 && state.days[dayNum - 1].isFasting24;
+      const next = dayNum < 28 && state.days[dayNum + 1].isFasting24;
+      return Boolean(prev || next);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderHeaderAndTabs() {
+      const phase = getPhaseForDay(state.selectedDay);
+      document.getElementById('header-subtitle').textContent = `${phase.badge} · ${phase.title.split('(')[0].trim()}`;
+      document.getElementById('btn-day-pill').textContent = `Day ${state.selectedDay} / 28`;
+      document.getElementById('btn-prev-day').disabled = state.selectedDay <= 1;
+      document.getElementById('btn-next-day').disabled = state.selectedDay >= 28;
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === state.activeTab;
+        btn.setAttribute('aria-selected', String(isActive));
+        if (isActive) {
+          btn.className = 'tab-btn flex items-center justify-center gap-1 py-2 px-1.5 rounded-xl text-[11px] sm:text-sm font-bold transition whitespace-nowrap bg-emerald-50 text-emerald-700';
+        } else {
+          btn.className = 'tab-btn flex items-center justify-center gap-1 py-2 px-1.5 rounded-xl text-[11px] sm:text-sm font-semibold transition whitespace-nowrap text-slate-500 hover:text-slate-800 hover:bg-slate-50';
+        }
+      });
+
+      ['today', 'timer', 'foods', 'ask', 'progress'].forEach(tab => {
+        const sec = document.getElementById(`view-${tab}`);
+        if (sec) sec.classList.toggle('hidden', tab !== state.activeTab);
+      });
+    }
+
+    function renderTodayView() {
+      const dayNum = state.selectedDay;
+      const dayData = state.days[dayNum];
+      const phase = getPhaseForDay(dayNum);
+      const weekNum = getWeekForDay(dayNum);
+
+      // Phase Banner
+      const banner = document.getElementById('phase-banner');
+      if (dayData.isFasting24 && phase.fastingQuota > 0) {
+        banner.className = 'rounded-2xl p-5 bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-sm';
+      } else {
+        banner.className = 'rounded-2xl p-5 bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-sm';
+      }
+
+      document.getElementById('phase-badge').textContent = phase.badge;
+      document.getElementById('today-date-label').textContent = getDateLabelForDay(dayNum);
+      document.getElementById('phase-title').textContent = dayData.isFasting24 && phase.fastingQuota > 0
+        ? `${phase.title} · 24시간 단식일`
+        : phase.title;
+      document.getElementById('phase-desc').textContent = phase.desc;
+      document.getElementById('today-score-text').textContent = `${getDayCompletionPercent(dayNum)}%`;
+      document.getElementById('phase-tip-text').textContent = phase.tip;
+
+      // 24h Fasting Toggle Box
+      const fastBox = document.getElementById('fasting24-box');
+      const warnBox = document.getElementById('consecutive-fasting-warning');
+      if (phase.fastingQuota > 0) {
+        fastBox.classList.remove('hidden');
+        const weekCount = getWeekFastingCount(weekNum);
+        document.getElementById('week-fasting-quota').textContent = `이번 주 ${weekCount}/${phase.fastingQuota}회`;
+        const toggleBtn = document.getElementById('btn-toggle-fasting24');
+        const knob = document.getElementById('toggle-fasting24-knob');
+        if (dayData.isFasting24) {
+          toggleBtn.className = 'relative inline-flex h-7 w-12 items-center rounded-full transition bg-white/95 focus:outline-none';
+          knob.className = 'inline-block h-5 w-5 transform rounded-full bg-amber-600 shadow transition translate-x-6';
+        } else {
+          toggleBtn.className = 'relative inline-flex h-7 w-12 items-center rounded-full transition bg-white/25 focus:outline-none';
+          knob.className = 'inline-block h-5 w-5 transform rounded-full bg-white shadow transition translate-x-1';
+        }
+        warnBox.classList.toggle('hidden', !isConsecutiveFasting(dayNum));
+      } else {
+        fastBox.classList.add('hidden');
+        warnBox.classList.add('hidden');
+      }
+
+      // Meals List
+      const activeMeals = (dayData.isFasting24 && phase.fastingQuota > 0) ? FASTING_DAY_MEALS : phase.meals;
+      const completedMeals = activeMeals.filter(m => dayData.meals[m.key]).length;
+      document.getElementById('meals-count-badge').textContent = `${completedMeals} / ${activeMeals.length}`;
+      document.getElementById('meals-subtitle').textContent = (dayData.isFasting24 && phase.fastingQuota > 0)
+        ? '24시간 단식 프로토콜 · 단식 후 육류 150~200g + 채소 200~300g'
+        : '단백질 목표 체중 1kg당 1.2~1.6g · 점심/저녁 육류 150~200g + 채소 200~300g';
+
+      function addMinutesToTime(hhmm, addMins) {
+        const parts = (hhmm || '08:00').split(':').map(Number);
+        const base = ((parts[0] || 8) * 60 + (parts[1] || 0) + addMins + 1440) % 1440;
+        const hh = String(Math.floor(base / 60)).padStart(2, '0');
+        const mm = String(base % 60).padStart(2, '0');
+        return `${hh}:${mm}`;
+      }
+
+      const firstTime = state.firstMealTime || '08:00';
+      const firstMealInput = document.getElementById('input-first-meal-time');
+      if (document.activeElement !== firstMealInput) firstMealInput.value = firstTime;
+
+      const mealTimes = {
+        breakfast: firstTime,
+        lunch: addMinutesToTime(firstTime, 240),
+        snack: addMinutesToTime(firstTime, 420),
+        dinner: addMinutesToTime(firstTime, 600)
+      };
+      const recommendedSleep = addMinutesToTime(firstTime, 840);
+      const schedSummaryEl = document.getElementById('meal-schedule-summary');
+      if (dayData.isFasting24 && phase.fastingQuota > 0) {
+        schedSummaryEl.textContent = `24시간 단식 종료 · 저녁 회복식 ${mealTimes.dinner} (취침 ${recommendedSleep} 이후 권장)`;
+      } else {
+        schedSummaryEl.textContent = `10시간 식사 (${mealTimes.breakfast}~${mealTimes.dinner}) · 취침 ${recommendedSleep} 이후 · 14h 공복`;
+      }
+
+      const recMenu = PERSONAL_28DAY_MENU[dayNum] || null;
+      const mealsListEl = document.getElementById('meals-list');
+      mealsListEl.innerHTML = activeMeals.map(m => {
+        const checked = Boolean(dayData.meals[m.key]);
+        const noteVal = dayData.mealNotes[m.key] || '';
+        const recText = recMenu && !dayData.isFasting24 && (m.key === 'lunch' || m.key === 'dinner')
+          ? recMenu[m.key]
+          : (recMenu && dayData.isFasting24 && m.key === 'dinner' ? recMenu.dinner : '');
+        const recHtml = recText
+          ? `<div class="mt-1.5 flex flex-wrap items-center justify-between gap-1.5 rounded-lg bg-emerald-50/90 border border-emerald-200/60 px-2.5 py-1.5">
+               <span class="text-[11px] font-medium text-emerald-900">추천: ${escapeHtml(recText)}</span>
+               <button type="button" data-apply-rec-key="${m.key}" data-apply-rec-val="${escapeHtml(recText)}" class="apply-rec-btn text-[11px] font-bold text-emerald-700 hover:underline shrink-0">메모에 넣기</button>
+             </div>`
+          : '';
+        return `
+          <div class="rounded-xl border transition p-3 ${checked ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50/60 border-slate-200/80'}">
+            <div class="flex items-start gap-3">
+              <button type="button" data-meal-key="${m.key}" class="meal-toggle-btn mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition ${checked ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-300 text-transparent hover:border-emerald-500'}">
+                <i data-lucide="check" class="w-3.5 h-3.5"></i>
+              </button>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-bold ${checked ? 'text-emerald-900 line-through decoration-emerald-500/50' : 'text-slate-900'}">${escapeHtml(m.label)}</span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${dayData.isFasting24 && phase.fastingQuota > 0 && m.key !== 'dinner' ? 'bg-amber-100 text-amber-800' : 'bg-white border border-slate-200 text-slate-700'}">${dayData.isFasting24 && phase.fastingQuota > 0 && m.key !== 'dinner' ? '단식 중' : mealTimes[m.key]}</span>
+                </div>
+                <p class="text-xs text-slate-600 mt-0.5 leading-relaxed">${escapeHtml(m.guide)}</p>
+                ${recHtml}
+                <input type="text" data-meal-note="${m.key}" value="${escapeHtml(noteVal)}" placeholder="먹은 메뉴 간단 메모 (예: 목살 숙주볶음 + 현미밥 130g)" class="meal-note-input mt-2 w-full px-2.5 py-1.5 rounded-lg bg-white border border-slate-200/90 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/25 focus:border-emerald-500" />
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Water Tracker
+      const waterMl = dayData.waterMl || 0;
+      const pct = Math.min(100, Math.round((waterMl / 2000) * 100));
+      document.getElementById('water-ml-text').textContent = waterMl.toLocaleString();
+      document.getElementById('water-progress-bar').style.width = `${pct}%`;
+
+      const cupsFilled = Math.min(8, Math.floor(waterMl / 250));
+      const cupsGrid = document.getElementById('water-cups-grid');
+      let cupsHtml = '';
+      for (let c = 1; c <= 8; c++) {
+        const filled = c <= cupsFilled;
+        cupsHtml += `
+          <button type="button" data-cup="${c}" aria-label="${c}컵 (${c * 250}ml)" class="water-cup-btn h-9 rounded-lg border flex flex-col items-center justify-center transition ${filled ? 'bg-sky-500 border-sky-500 text-white shadow-xs' : 'bg-slate-50 border-slate-200 text-slate-400 hover:border-sky-300'}">
+            <i data-lucide="droplet" class="w-3.5 h-3.5"></i>
+          </button>
+        `;
+      }
+      cupsGrid.innerHTML = cupsHtml;
+
+      // Supplements Timing Checklist
+      const activeSuppGroups = getActiveSupplementsForDay(dayNum);
+      const requiredSuppItems = activeSuppGroups.flatMap(g => g.items).filter(it => !it.optional);
+      const requiredSuppDone = requiredSuppItems.filter(it => dayData.supplements && dayData.supplements[it.key]).length;
+      document.getElementById('supp-count-badge').textContent = `${requiredSuppDone} / ${requiredSuppItems.length}`;
+      document.getElementById('supp-subtitle').textContent = phase.id === 1
+        ? '1~3일차는 장 휴식기로 아침 공복 유산균만 복용합니다 (4일차부터 전체 시작)'
+        : '시간대별 필수 영양제를 모두 체크하면 핵심 규칙에 자동 반영됩니다';
+      document.getElementById('supp-fasting-tip').classList.toggle('hidden', !(dayData.isFasting24 && phase.fastingQuota > 0));
+      document.getElementById('btn-supp-toggle-all').textContent = requiredSuppDone === requiredSuppItems.length ? '필수 해제' : '필수 일괄체크';
+
+      const suppListEl = document.getElementById('supplements-list');
+      suppListEl.innerHTML = activeSuppGroups.map(group => {
+        const itemsHtml = group.items.map(it => {
+          const checked = Boolean(dayData.supplements && dayData.supplements[it.key]);
+          return `
+            <button type="button" data-supp-key="${it.key}" class="supp-toggle-btn w-full text-left flex items-start gap-2.5 p-2.5 rounded-xl border transition ${checked ? 'bg-teal-50/70 border-teal-200' : 'bg-white border-slate-200/80 hover:bg-slate-50'}">
+              <span class="mt-0.5 w-4.5 h-4.5 w-[18px] h-[18px] rounded-md border flex items-center justify-center shrink-0 transition ${checked ? 'bg-teal-600 border-teal-600 text-white' : 'bg-white border-slate-300 text-transparent'}">
+                <i data-lucide="check" class="w-3 h-3"></i>
+              </span>
+              <span class="flex-1 min-w-0">
+                <span class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs sm:text-sm font-semibold ${checked ? 'text-teal-950 line-through decoration-teal-400' : 'text-slate-800'}">${escapeHtml(it.name)}</span>
+                  ${it.optional ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">선택</span>' : ''}
+                </span>
+                <span class="block text-[11px] text-slate-500 mt-0.5">${escapeHtml(it.note)}</span>
+              </span>
+            </button>
+          `;
+        }).join('');
+        return `
+          <div class="rounded-xl bg-slate-50/80 border border-slate-200/60 p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${group.badgeClass}">${escapeHtml(group.timeLabel)}</span>
+            </div>
+            <div class="space-y-1.5">${itemsHtml}</div>
+          </div>
+        `;
+      }).join('');
+
+      // 7 Core Rules
+      const rulesDone = CORE_RULES.filter(r => dayData.rules[r.key]).length;
+      document.getElementById('rules-count-badge').textContent = `${rulesDone} / ${CORE_RULES.length}`;
+      const rulesListEl = document.getElementById('rules-list');
+      rulesListEl.innerHTML = CORE_RULES.map(r => {
+        const checked = Boolean(dayData.rules[r.key]);
+        return `
+          <button type="button" data-rule-key="${r.key}" class="rule-toggle-btn w-full text-left flex items-start gap-3 p-3 rounded-xl border transition ${checked ? 'bg-violet-50/60 border-violet-200' : 'bg-white border-slate-200/80 hover:bg-slate-50'}">
+            <span class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition ${checked ? 'bg-violet-600 border-violet-600 text-white' : 'bg-white border-slate-300 text-transparent'}">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i>
+            </span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-sm font-semibold ${checked ? 'text-violet-950 line-through decoration-violet-400' : 'text-slate-800'}">${escapeHtml(r.label)}</span>
+              <span class="block text-xs text-slate-500 mt-0.5">${escapeHtml(r.sub)}</span>
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      // Body & Condition
+      const weightInput = document.getElementById('input-weight');
+      const muscleInput = document.getElementById('input-muscle');
+      const noteInput = document.getElementById('input-daily-note');
+      if (document.activeElement !== weightInput) weightInput.value = dayData.weight || '';
+      if (document.activeElement !== muscleInput) muscleInput.value = dayData.muscle || '';
+      if (document.activeElement !== noteInput) noteInput.value = dayData.note || '';
+
+      const condContainer = document.getElementById('condition-chips');
+      condContainer.innerHTML = CONDITIONS.map(c => {
+        const selected = dayData.condition === c.id;
+        return `
+          <button type="button" data-cond="${c.id}" class="cond-chip-btn px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${selected ? 'bg-amber-500 border-amber-500 text-white shadow-xs' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'}">
+            ${escapeHtml(c.label)}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function formatDuration(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function formatClockDate(ts) {
+      const dt = new Date(ts);
+      const m = dt.getMonth() + 1;
+      const d = dt.getDate();
+      const hh = String(dt.getHours()).padStart(2, '0');
+      const mm = String(dt.getMinutes()).padStart(2, '0');
+      return `${m}/${d} ${hh}:${mm}`;
+    }
+
+    function renderTimerView() {
+      const { mode, isRunning, startTimestamp } = state.timer;
+      const targetHours = mode === '24h' ? 24 : 14;
+      const targetMs = targetHours * 3600 * 1000;
+
+      const btn14 = document.getElementById('btn-mode-14h');
+      const btn24 = document.getElementById('btn-mode-24h');
+      btn14.className = `px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition ${mode === '14h' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-500 hover:text-slate-800'}`;
+      btn24.className = `px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition ${mode === '24h' ? 'bg-white text-amber-700 shadow-xs' : 'text-slate-500 hover:text-slate-800'}`;
+
+      const ring = document.getElementById('timer-ring');
+      const circumference = 2 * Math.PI * 86;
+      const statusBadge = document.getElementById('timer-status-badge');
+      const elapsedEl = document.getElementById('timer-elapsed');
+      const remainingEl = document.getElementById('timer-remaining');
+      const startDisp = document.getElementById('timer-start-display');
+      const endDisp = document.getElementById('timer-end-display');
+      const toggleBtn = document.getElementById('btn-timer-toggle');
+
+      if (isRunning && startTimestamp) {
+        const elapsedMs = Math.max(0, Date.now() - startTimestamp);
+        const progress = Math.min(1, elapsedMs / targetMs);
+        const offset = circumference * (1 - progress);
+        ring.style.strokeDashoffset = String(offset);
+        ring.style.stroke = elapsedMs >= targetMs ? '#059669' : (mode === '24h' ? '#d97706' : '#059669');
+
+        elapsedEl.textContent = formatDuration(elapsedMs);
+        startDisp.textContent = formatClockDate(startTimestamp);
+        endDisp.textContent = formatClockDate(startTimestamp + targetMs);
+
+        if (elapsedMs >= targetMs) {
+          statusBadge.textContent = '목표 달성!';
+          statusBadge.className = 'text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 mb-1.5';
+          remainingEl.textContent = `${targetHours}시간 공복을 완료했습니다`;
+        } else {
+          statusBadge.textContent = `${targetHours}시간 공복 진행 중`;
+          statusBadge.className = `text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-1.5 ${mode === '24h' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`;
+          const remMs = targetMs - elapsedMs;
+          const remH = Math.floor(remMs / 3600000);
+          const remM = Math.floor((remMs % 3600000) / 60000);
+          remainingEl.textContent = `남은 시간 ${remH}시간 ${remM}분 (${Math.round(progress * 100)}%)`;
+        }
+
+        toggleBtn.innerHTML = '<i data-lucide="square" class="w-4 h-4"></i><span>단식 종료하기</span>';
+        toggleBtn.className = 'px-6 py-3 rounded-xl bg-slate-800 text-white text-sm font-bold hover:bg-slate-900 transition shadow-sm flex items-center gap-2';
+      } else {
+        ring.style.strokeDashoffset = String(circumference);
+        ring.style.stroke = mode === '24h' ? '#d97706' : '#059669';
+        statusBadge.textContent = '대기 중';
+        statusBadge.className = 'text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 mb-1.5';
+        elapsedEl.textContent = '00:00:00';
+        remainingEl.textContent = `목표 ${targetHours}시간 00분`;
+        startDisp.textContent = '-';
+        endDisp.textContent = '-';
+        toggleBtn.innerHTML = '<i data-lucide="play" class="w-4 h-4"></i><span>공복 시작하기</span>';
+        toggleBtn.className = `px-6 py-3 rounded-xl text-white text-sm font-bold transition shadow-sm flex items-center gap-2 ${mode === '24h' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-emerald-600 hover:bg-emerald-700'}`;
+      }
+    }
+
+    function updateCalculators() {
+      const riceG = Number(document.getElementById('input-rice-slider').value) || 0;
+      const carbs = (riceG * 45) / 130;
+      const packs = riceG / 130;
+      document.getElementById('calc-rice-g-display').textContent = `${riceG}g`;
+      document.getElementById('calc-rice-carbs-display').textContent = `${carbs.toFixed(1)}g`;
+      document.getElementById('calc-rice-packs').textContent = `${packs.toFixed(2)}팩`;
+
+      const saltG = Math.max(0, parseFloat(document.getElementById('calc-salt-g').value) || 0);
+      const soyMl = Math.max(0, parseFloat(document.getElementById('calc-soy-ml').value) || 0);
+      const soyUnit = Math.max(0, parseFloat(document.getElementById('calc-soy-unit').value) || 0);
+      const ssamG = Math.max(0, parseFloat(document.getElementById('calc-ssam-g').value) || 0);
+      const ssamUnit = Math.max(0, parseFloat(document.getElementById('calc-ssam-unit').value) || 0);
+      const otherNa = Math.max(0, parseFloat(document.getElementById('calc-other-na').value) || 0);
+
+      const totalNa = Math.round(saltG * 393 + (soyMl / 15) * soyUnit + (ssamG / 100) * ssamUnit + otherNa);
+      const pct = Math.round((totalNa / 2000) * 100);
+      document.getElementById('calc-na-total').textContent = `${totalNa.toLocaleString()}mg`;
+      const bar = document.getElementById('calc-na-bar');
+      bar.style.width = `${Math.min(100, pct)}%`;
+      bar.className = `h-full rounded-full transition-all duration-300 ${pct > 100 ? 'bg-rose-500' : (pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500')}`;
+      document.getElementById('calc-na-pct-text').textContent = `일반 건강 관리 기준 2,000mg 대비 ${pct}%`;
+    }
+
+    function renderFoodSubExtras() {
+      // Sub-tab buttons & visibility
+      document.querySelectorAll('.food-sub-btn').forEach(btn => {
+        const active = btn.dataset.foodSub === state.foodSubTab;
+        btn.className = `food-sub-btn py-2 px-2 rounded-xl text-xs transition whitespace-nowrap ${active ? 'bg-emerald-600 text-white font-bold shadow-xs' : 'text-slate-600 font-semibold hover:bg-slate-50'}`;
+      });
+      ['dict', 'recipes', 'calc', 'shopping'].forEach(sub => {
+        const el = document.getElementById(`food-sub-${sub}`);
+        if (el) el.classList.toggle('hidden', sub !== state.foodSubTab);
+      });
+
+      if (state.foodSubTab === 'recipes') {
+        document.getElementById('meat-recipes-list').innerHTML = MEAT_RECIPES.map(r => `
+          <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3.5 space-y-1.5">
+            <h4 class="text-sm font-bold text-slate-900">${escapeHtml(r.title)}</h4>
+            <p class="text-[11px] text-emerald-800 font-medium leading-relaxed">${escapeHtml(r.ingredients)}</p>
+            <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(r.steps)}</p>
+          </div>
+        `).join('');
+        document.getElementById('veg-recipes-list').innerHTML = VEG_RECIPES.map(r => `
+          <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3.5 space-y-1.5">
+            <h4 class="text-sm font-bold text-slate-900">${escapeHtml(r.title)}</h4>
+            <p class="text-[11px] text-emerald-800 font-medium leading-relaxed">${escapeHtml(r.ingredients)}</p>
+            <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(r.steps)}</p>
+          </div>
+        `).join('');
+      }
+
+      if (state.foodSubTab === 'calc') {
+        updateCalculators();
+      }
+
+      if (state.foodSubTab === 'shopping') {
+        const allItems = SHOPPING_GROUPS.flatMap(g => g.items);
+        const doneCount = allItems.filter(it => state.shoppingChecked[it]).length;
+        document.getElementById('shopping-count-badge').textContent = `${doneCount} / ${allItems.length} 완료`;
+        document.getElementById('shopping-groups-container').innerHTML = SHOPPING_GROUPS.map(g => `
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-2.5">
+            <h4 class="text-xs font-bold text-slate-700">${escapeHtml(g.category)}</h4>
+            <div class="flex flex-wrap gap-1.5">
+              ${g.items.map(it => {
+                const checked = Boolean(state.shoppingChecked[it]);
+                return `
+                  <button type="button" data-shop-item="${escapeHtml(it)}" class="shop-item-btn px-3 py-1.5 rounded-xl border text-xs font-medium transition flex items-center gap-1.5 ${checked ? 'bg-emerald-50 border-emerald-300 text-emerald-800 line-through decoration-emerald-400' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'}">
+                    <span>${escapeHtml(it)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderFoodsView() {
+      renderFoodSubExtras();
+      if (state.foodSubTab !== 'dict') return;
+      const phase = getPhaseForDay(state.selectedDay);
+      const stageLabels = {
+        0: '전 기간 금지',
+        1: '1~3일차부터 허용',
+        2: '4~7일차부터 허용',
+        3: '2주차부터 허용',
+        4: '3주차부터 허용',
+        5: '4주차부터 허용'
+      };
+
+      document.getElementById('food-current-phase-pill').textContent = `Day ${state.selectedDay} (${phase.badge}) 기준`;
+
+      const searchInput = document.getElementById('input-food-search');
+      if (document.activeElement !== searchInput) searchInput.value = state.foodQuery;
+      document.getElementById('btn-clear-food-search').classList.toggle('hidden', !state.foodQuery);
+
+      document.querySelectorAll('.food-filter-btn').forEach(btn => {
+        const active = btn.dataset.foodFilter === state.foodFilter;
+        if (active) {
+          btn.className = 'food-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold transition bg-emerald-600 text-white shadow-xs';
+        } else {
+          btn.className = 'food-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition bg-slate-100 text-slate-600 hover:bg-slate-200';
+        }
+      });
+
+      const q = (state.foodQuery || '').trim().toLowerCase();
+      const filtered = FOODS.filter(f => {
+        if (state.foodFilter === 'current' && (f.minPhase === 0 || f.minPhase > phase.id)) return false;
+        if (state.foodFilter === 'forbidden' && f.minPhase !== 0) return false;
+        if (q) {
+          const hay = `${f.name} ${f.category} ${f.note} ${stageLabels[f.minPhase]}`.toLowerCase();
+          return hay.includes(q);
+        }
+        return true;
+      });
+
+      const container = document.getElementById('food-results-container');
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-8 text-center">
+            <p class="text-sm font-semibold text-slate-700">검색 결과가 없습니다</p>
+            <p class="text-xs text-slate-400 mt-1">다른 키워드나 필터로 다시 찾아보세요.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(f => {
+        const isForbidden = f.minPhase === 0;
+        const allowedNow = !isForbidden && f.minPhase <= phase.id;
+        let statusTag = '';
+        if (isForbidden) {
+          statusTag = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">섭취 금지</span>';
+        } else if (allowedNow) {
+          statusTag = '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">지금 가능</span>';
+        } else {
+          statusTag = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">${stageLabels[f.minPhase]}</span>`;
+        }
+
+        return `
+          <div class="bg-white rounded-2xl border p-4 shadow-xs ${isForbidden ? 'border-rose-200/80' : 'border-slate-200/80'}">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">${escapeHtml(f.category)}</span>
+                  <span class="text-[11px] font-medium text-slate-400">${escapeHtml(stageLabels[f.minPhase])}</span>
+                </div>
+                <h4 class="text-sm font-bold text-slate-900">${escapeHtml(f.name)}</h4>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">${escapeHtml(f.note)}</p>
+              </div>
+              <div class="shrink-0">${statusTag}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderProgressView() {
+      const currentWeek = getWeekForDay(state.selectedDay);
+      const phase = getPhaseForDay(state.selectedDay);
+
+      let loggedDays = 0;
+      const weightPoints = [];
+      const musclePoints = [];
+      for (let i = 1; i <= 28; i++) {
+        if (hasAnyLog(i)) loggedDays++;
+        const w = parseFloat(state.days[i].weight);
+        if (!isNaN(w) && w > 0) weightPoints.push({ day: i, val: w });
+        const m = parseFloat(state.days[i].muscle);
+        if (!isNaN(m) && m > 0) musclePoints.push({ day: i, val: m });
+      }
+
+      document.getElementById('kpi-logged-days').textContent = `${loggedDays} / 28일`;
+      document.getElementById('kpi-week-workouts').textContent = `${getWeekWorkoutCount(currentWeek)} / 4회`;
+      document.getElementById('kpi-week-fasting').textContent = `${getWeekFastingCount(currentWeek)} / ${phase.fastingQuota}회`;
+
+      const deltaEl = document.getElementById('kpi-weight-delta');
+      if (weightPoints.length >= 2) {
+        const diff = weightPoints[weightPoints.length - 1].val - weightPoints[0].val;
+        const sign = diff > 0 ? '+' : '';
+        deltaEl.textContent = `${sign}${diff.toFixed(1)} kg`;
+        deltaEl.className = `text-xl font-extrabold mt-1 ${diff <= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+      } else if (weightPoints.length === 1) {
+        deltaEl.textContent = `${weightPoints[0].val.toFixed(1)} kg`;
+        deltaEl.className = 'text-xl font-extrabold mt-1 text-slate-900';
+      } else {
+        deltaEl.textContent = '-';
+        deltaEl.className = 'text-xl font-extrabold mt-1 text-slate-400';
+      }
+
+      // 28-Day Calendar
+      const calContainer = document.getElementById('calendar-weeks-container');
+      const weekTitles = ['1주차 (해독·적응)', '2주차 (단식 주 1회)', '3주차 (단식 주 2회)', '4주차 (단식 주 3회)'];
+      let calHtml = '';
+      for (let w = 1; w <= 4; w++) {
+        calHtml += `
+          <div>
+            <div class="text-xs font-bold text-slate-600 mb-1.5">${weekTitles[w - 1]}</div>
+            <div class="grid grid-cols-7 gap-1.5">
+        `;
+        for (let d = (w - 1) * 7 + 1; d <= w * 7; d++) {
+          const pct = getDayCompletionPercent(d);
+          const fast = state.days[d].isFasting24;
+          const isSelected = d === state.selectedDay;
+          let bgClass = 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100';
+          if (fast) {
+            bgClass = 'bg-amber-50 border-amber-300 text-amber-900 hover:bg-amber-100';
+          } else if (pct >= 80) {
+            bgClass = 'bg-emerald-500 border-emerald-500 text-white hover:bg-emerald-600';
+          } else if (pct > 0) {
+            bgClass = 'bg-emerald-100 border-emerald-200 text-emerald-900 hover:bg-emerald-200';
+          }
+          const ringClass = isSelected ? 'ring-2 ring-slate-900 ring-offset-1' : '';
+          calHtml += `
+            <button type="button" data-cal-day="${d}" class="cal-day-btn rounded-xl border p-2 text-center transition ${bgClass} ${ringClass}">
+              <div class="text-xs font-bold">D${d}</div>
+              <div class="text-[10px] opacity-85 mt-0.5">${fast ? '24h' : `${pct}%`}</div>
+            </button>
+          `;
+        }
+        calHtml += '</div></div>';
+      }
+      calContainer.innerHTML = calHtml;
+
+      // Body Chart
+      const emptyEl = document.getElementById('chart-empty-state');
+      const wrapEl = document.getElementById('chart-wrapper');
+      if (weightPoints.length === 0 && musclePoints.length === 0) {
+        emptyEl.classList.remove('hidden');
+        wrapEl.classList.add('hidden');
+        if (bodyChartInstance) {
+          bodyChartInstance.destroy();
+          bodyChartInstance = null;
+        }
+      } else {
+        emptyEl.classList.add('hidden');
+        wrapEl.classList.remove('hidden');
+        const allDays = Array.from(new Set([...weightPoints.map(p => p.day), ...musclePoints.map(p => p.day)])).sort((a, b) => a - b);
+        const labels = allDays.map(d => `Day ${d}`);
+        const wMap = Object.fromEntries(weightPoints.map(p => [p.day, p.val]));
+        const mMap = Object.fromEntries(musclePoints.map(p => [p.day, p.val]));
+
+        const datasets = [];
+        if (weightPoints.length > 0) {
+          datasets.push({
+            label: '체중 (kg)',
+            data: allDays.map(d => wMap[d] ?? null),
+            borderColor: '#059669',
+            backgroundColor: 'rgba(5, 150, 105, 0.12)',
+            tension: 0.25,
+            spanGaps: true,
+            pointRadius: 4,
+            yAxisID: 'y'
+          });
+        }
+        if (musclePoints.length > 0) {
+          datasets.push({
+            label: '골격근량 (kg)',
+            data: allDays.map(d => mMap[d] ?? null),
+            borderColor: '#6366f1',
+            backgroundColor: 'rgba(99, 102, 241, 0.12)',
+            tension: 0.25,
+            spanGaps: true,
+            pointRadius: 4,
+            yAxisID: weightPoints.length > 0 ? 'y1' : 'y'
+          });
+        }
+
+        if (bodyChartInstance) {
+          bodyChartInstance.destroy();
+        }
+        const ctx = document.getElementById('body-chart').getContext('2d');
+        const scales = {
+          y: {
+            type: 'linear',
+            position: 'left',
+            grid: { color: '#f1f5f9' },
+            ticks: { font: { size: 11 } }
+          },
+          x: {
+            grid: { display: false },
+            ticks: { font: { size: 11 } }
+          }
+        };
+        if (weightPoints.length > 0 && musclePoints.length > 0) {
+          scales.y1 = {
+            type: 'linear',
+            position: 'right',
+            grid: { drawOnChartArea: false },
+            ticks: { font: { size: 11 } }
+          };
+        }
+        bodyChartInstance = new Chart(ctx, {
+          type: 'line',
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+            },
+            scales
+          }
+        });
+      }
+
+      // Roadmap List
+      document.getElementById('roadmap-list').innerHTML = ROADMAP_ITEMS.map(item => `
+        <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-3.5">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800">${escapeHtml(item.badge)}</span>
+            <span class="text-sm font-bold text-slate-900">${escapeHtml(item.title)}</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(item.desc)}</p>
+        </div>
+      `).join('');
+    }
+
+    function syncTimerInterval() {
+      if (timerIntervalId) {
+        clearInterval(timerIntervalId);
+        timerIntervalId = null;
+      }
+      if (state.timer.isRunning && state.timer.startTimestamp) {
+        timerIntervalId = setInterval(() => {
+          if (state.activeTab === 'timer') {
+            renderTimerView();
+            if (window.lucide) lucide.createIcons();
+          }
+        }, 1000);
+      }
+    }
+
+    function copyTextToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('질문을 복사했습니다! 채팅창에 붙여넣어 보세요.');
+        }).catch(() => {
+          fallbackCopyText(text);
+        });
+      } else {
+        fallbackCopyText(text);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast('질문을 복사했습니다! 채팅창에 붙여넣어 보세요.');
+      } catch (e) {
+        showToast('복사에 실패했습니다. 텍스트를 직접 선택해 복사해주세요.');
+      }
+    }
+
+    function buildChatPromptForCopy(questionText) {
+      const dayNum = state.selectedDay;
+      const phase = getPhaseForDay(dayNum);
+      const isFasting = state.days[dayNum] && state.days[dayNum].isFasting24 && phase.fastingQuota > 0;
+      const fastingStr = isFasting ? ', 오늘 24시간 단식일' : '';
+      const cleanQ = (questionText || '').trim();
+      if (!cleanQ) {
+        return `[스위치온 다이어트 Day ${dayNum} · ${phase.badge} (${phase.title})${fastingStr}] 오늘 식단 관련해서 질문이 있어요: `;
+      }
+      return `[스위치온 Day ${dayNum} · ${phase.badge}${fastingStr} | 육류 중심·오이 제외] "${cleanQ}" — 실제 원재료, 영양성분, 사용 가능 시점, 실용 분량, 근거(공식 지침 vs 성분 판단)를 구분해서 알려주세요.`;
+    }
+
+    function evaluateFoodQuestion(rawQuery) {
+      const q = rawQuery.trim();
+      const lower = q.toLowerCase();
+      const dayNum = state.selectedDay;
+      const phase = getPhaseForDay(dayNum);
+      const isFasting = state.days[dayNum] && state.days[dayNum].isFasting24 && phase.fastingQuota > 0;
+
+      const stageNames = {
+        1: '1~3일차(1단계)',
+        2: '4~7일차(2단계)',
+        3: '2주차(8일차)',
+        4: '3주차(15일차)',
+        5: '4주차(22일차)'
+      };
+
+      // Score matches in ASK_KB by longest keyword match
+      let bestItem = null;
+      let bestLen = 0;
+      for (const item of ASK_KB) {
+        for (const kw of item.keywords) {
+          if (lower.includes(kw.toLowerCase()) && kw.length > bestLen) {
+            bestItem = item;
+            bestLen = kw.length;
+          }
+        }
+      }
+
+      const fastingNotice = isFasting
+        ? '오늘은 24시간 단식일로 설정되어 있습니다. 단식 시간 중에는 물·허브티만 드시고, 아래 내용은 단식 후 저녁 회복식 기준으로 참고하세요.'
+        : '';
+
+      if (bestItem) {
+        let status = 'allowed';
+        let badge = '지금 가능';
+        let summary = '';
+
+        if (bestItem.minPhase === 0) {
+          if (bestItem.conditionalMinPhase && phase.id >= bestItem.conditionalMinPhase) {
+            status = 'caution';
+            badge = '조건부 주의';
+            summary = `Day ${dayNum} (${phase.badge}) 기준: 기본적으로 비권장이나 조건부로 소량만 고려할 수 있습니다.`;
+          } else {
+            status = 'forbidden';
+            badge = '섭취 금지';
+            summary = `Day ${dayNum} (${phase.badge}) 기준: 스위치온 프로그램 중 피해야 하는 식품입니다.`;
+          }
+        } else if (phase.id >= bestItem.minPhase) {
+          status = 'allowed';
+          badge = isFasting ? '단식 후 가능' : '지금 가능';
+          summary = `Day ${dayNum} (${phase.badge}) 기준: 현재 단계에서 허용되는 식품입니다.`;
+        } else {
+          status = 'later';
+          badge = `${stageNames[bestItem.minPhase]}부터 가능`;
+          summary = `Day ${dayNum} (${phase.badge}) 기준: 아직 이릅니다. ${stageNames[bestItem.minPhase]}부터 허용됩니다.`;
+        }
+
+        return {
+          title: bestItem.title,
+          status,
+          badge,
+          summary,
+          detail: bestItem.verdictNote,
+          alt: bestItem.alt || '',
+          fastingNotice,
+          copyPrompt: buildChatPromptForCopy(q)
+        };
+      }
+
+      // Fallback search in FOODS list
+      const foodMatch = FOODS.find(f => {
+        const tokens = f.name.split(/[()·,\s/]+/).filter(t => t.length >= 2);
+        return tokens.some(t => lower.includes(t.toLowerCase()));
+      });
+
+      if (foodMatch) {
+        const isForb = foodMatch.minPhase === 0;
+        const okNow = !isForb && phase.id >= foodMatch.minPhase;
+        return {
+          title: foodMatch.name,
+          status: isForb ? 'forbidden' : (okNow ? 'allowed' : 'later'),
+          badge: isForb ? '섭취 금지' : (okNow ? (isFasting ? '단식 후 가능' : '지금 가능') : `${stageNames[foodMatch.minPhase]}부터 가능`),
+          summary: isForb
+            ? `Day ${dayNum} (${phase.badge}) 기준: 전 기간 금지 식품에 해당합니다.`
+            : (okNow
+              ? `Day ${dayNum} (${phase.badge}) 기준: 현재 단계에서 허용됩니다.`
+              : `Day ${dayNum} (${phase.badge}) 기준: ${stageNames[foodMatch.minPhase]}부터 허용됩니다.`),
+          detail: foodMatch.note,
+          alt: '',
+          fastingNotice,
+          copyPrompt: buildChatPromptForCopy(q)
+        };
+      }
+
+      // Unknown / nuanced item -> guide + 1-tap copy
+      return {
+        title: `"${q}" 직접 확인 필요`,
+        status: 'unknown',
+        badge: '채팅에 물어보기 추천',
+        summary: `앱 내 기본 사전에 정확히 등록되지 않은 메뉴입니다.`,
+        detail: `현재 Day ${dayNum} (${phase.badge}) 원칙상 설탕·밀가루·술·포화지방·트랜스지방·짠 국물이 들어간 음식은 피해야 합니다. 정확한 성분이나 외식 조합이 궁금하다면 아래 버튼으로 질문을 복사해 채팅창에 바로 붙여넣어 물어보세요!`,
+        alt: '',
+        fastingNotice,
+        copyPrompt: buildChatPromptForCopy(q)
+      };
+    }
+
+    function renderAskView() {
+      const dayNum = state.selectedDay;
+      const phase = getPhaseForDay(dayNum);
+      const isFasting = state.days[dayNum] && state.days[dayNum].isFasting24 && phase.fastingQuota > 0;
+      document.getElementById('ask-phase-pill').textContent = `Day ${dayNum} · ${phase.badge}${isFasting ? ' · 24h 단식' : ''}`;
+
+      document.getElementById('btn-clear-ask').classList.toggle('hidden', state.askHistory.length === 0);
+
+      // Quick chips
+      document.getElementById('ask-quick-chips').innerHTML = QUICK_QUESTIONS.map(q => `
+        <button type="button" data-quick-q="${escapeHtml(q)}" class="quick-q-btn px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 text-xs font-medium transition">
+          ${escapeHtml(q)}
+        </button>
+      `).join('');
+
+      // Messages
+      const msgBox = document.getElementById('ask-messages');
+      if (state.askHistory.length === 0) {
+        msgBox.innerHTML = `
+          <div class="bg-white rounded-2xl border border-dashed border-slate-200 p-6 text-center space-y-2">
+            <div class="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+              <i data-lucide="message-circle-question" class="w-5 h-5"></i>
+            </div>
+            <p class="text-sm font-bold text-slate-800">궁금한 음식이나 외식 메뉴를 물어보세요</p>
+            <p class="text-xs text-slate-500">위의 추천 질문을 누르거나 아래 입력창에 음식 이름을 입력하면<br class="hidden sm:inline" /> Day ${dayNum} 기준으로 즉시 판별해 드립니다.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const badgeColors = {
+        allowed: 'bg-emerald-100 text-emerald-800',
+        caution: 'bg-amber-100 text-amber-800',
+        later: 'bg-sky-100 text-sky-800',
+        forbidden: 'bg-rose-100 text-rose-800',
+        unknown: 'bg-slate-100 text-slate-700'
+      };
+
+      msgBox.innerHTML = state.askHistory.map((item, idx) => `
+        <div class="space-y-2">
+          <div class="flex justify-end">
+            <div class="max-w-[85%] rounded-2xl rounded-tr-sm bg-emerald-600 text-white px-4 py-2.5 text-sm shadow-xs">
+              ${escapeHtml(item.question)}
+            </div>
+          </div>
+          <div class="flex justify-start">
+            <div class="max-w-[95%] sm:max-w-[88%] rounded-2xl rounded-tl-sm bg-white border border-slate-200/80 p-4 shadow-xs space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-sm font-bold text-slate-900">${escapeHtml(item.answer.title)}</span>
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${badgeColors[item.answer.status] || badgeColors.unknown}">${escapeHtml(item.answer.badge)}</span>
+              </div>
+              <p class="text-xs font-semibold text-slate-700">${escapeHtml(item.answer.summary)}</p>
+              <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(item.answer.detail)}</p>
+              ${item.answer.fastingNotice ? `<div class="rounded-xl bg-amber-50 border border-amber-200/80 px-3 py-2 text-xs text-amber-900 font-medium">${escapeHtml(item.answer.fastingNotice)}</div>` : ''}
+              ${item.answer.alt ? `<div class="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600"><strong class="text-slate-700">추천 팁:</strong> ${escapeHtml(item.answer.alt)}</div>` : ''}
+              <div class="pt-1 flex justify-end">
+                <button type="button" data-copy-idx="${idx}" class="copy-ask-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-emerald-700 text-slate-700 text-xs font-semibold transition">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  <span>채팅에 물어볼 질문 복사</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function submitAskQuestion(text) {
+      const q = (text || '').trim();
+      if (!q) {
+        showToast('궁금한 음식이나 메뉴를 입력해주세요.');
+        return;
+      }
+      const answer = evaluateFoodQuestion(q);
+      state.askHistory.push({ question: q, answer, ts: Date.now() });
+      if (state.askHistory.length > 30) state.askHistory.shift();
+      saveState();
+      renderAskView();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderAll() {
+      renderHeaderAndTabs();
+      if (state.activeTab === 'today') renderTodayView();
+      if (state.activeTab === 'timer') renderTimerView();
+      if (state.activeTab === 'foods') renderFoodsView();
+      if (state.activeTab === 'ask') renderAskView();
+      if (state.activeTab === 'progress') renderProgressView();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function setWater(newMl) {
+      const d = state.days[state.selectedDay];
+      d.waterMl = Math.max(0, Math.min(5000, newMl));
+      if (d.waterMl >= 2000) {
+        if (!d.rules.water) {
+          d.rules.water = true;
+          showToast('오늘 물 2L 목표를 달성했습니다!');
+        }
+      } else {
+        d.rules.water = false;
+      }
+      saveState();
+      renderAll();
+    }
+
+    function jumpToTodayByStartDate() {
+      if (!state.startDate) return;
+      const parts = state.startDate.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return;
+      const start = new Date(parts[0], parts[1] - 1, parts[2]);
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diffDays = Math.floor((today - start) / 86400000) + 1;
+      const clamped = Math.min(28, Math.max(1, diffDays));
+      state.selectedDay = clamped;
+      state.activeTab = 'today';
+      saveState();
+      renderAll();
+      showToast(`시작일 기준 Day ${clamped}로 이동했습니다.`);
+    }
+
+    function initEvents() {
+      // Day navigation
+      document.getElementById('btn-prev-day').addEventListener('click', () => {
+        if (state.selectedDay > 1) {
+          state.selectedDay--;
+          saveState();
+          renderAll();
+        }
+      });
+      document.getElementById('btn-next-day').addEventListener('click', () => {
+        if (state.selectedDay < 28) {
+          state.selectedDay++;
+          saveState();
+          renderAll();
+        }
+      });
+      document.getElementById('btn-day-pill').addEventListener('click', () => {
+        state.activeTab = 'progress';
+        saveState();
+        renderAll();
+      });
+
+      // Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          saveState();
+          renderAll();
+        });
+      });
+
+      // 24h Fasting toggle
+      document.getElementById('btn-toggle-fasting24').addEventListener('click', () => {
+        const d = state.days[state.selectedDay];
+        d.isFasting24 = !d.isFasting24;
+        saveState();
+        renderAll();
+        if (d.isFasting24 && isConsecutiveFasting(state.selectedDay)) {
+          showToast('주의: 24시간 단식은 연속으로 진행하지 마세요.');
+        } else {
+          showToast(d.isFasting24 ? '오늘을 24시간 단식일로 설정했습니다.' : '일반 식단일로 전환했습니다.');
+        }
+      });
+
+      // Delegated events in Today view
+      document.getElementById('meals-list').addEventListener('click', e => {
+        const recBtn = e.target.closest('.apply-rec-btn');
+        if (recBtn) {
+          const key = recBtn.dataset.applyRecKey;
+          const val = recBtn.dataset.applyRecVal;
+          state.days[state.selectedDay].mealNotes[key] = val;
+          saveState();
+          renderAll();
+          showToast('추천 메뉴를 식단 메모에 넣었습니다.');
+          return;
+        }
+        const btn = e.target.closest('.meal-toggle-btn');
+        if (!btn) return;
+        const key = btn.dataset.mealKey;
+        const d = state.days[state.selectedDay];
+        d.meals[key] = !d.meals[key];
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('input-first-meal-time').addEventListener('input', e => {
+        if (!e.target.value) return;
+        state.firstMealTime = e.target.value;
+        saveState();
+        renderTodayView();
+        if (window.lucide) lucide.createIcons();
+      });
+
+      document.getElementById('meals-list').addEventListener('input', e => {
+        const inp = e.target.closest('.meal-note-input');
+        if (!inp) return;
+        const key = inp.dataset.mealNote;
+        state.days[state.selectedDay].mealNotes[key] = inp.value;
+        saveState();
+      });
+
+      document.getElementById('water-cups-grid').addEventListener('click', e => {
+        const btn = e.target.closest('.water-cup-btn');
+        if (!btn) return;
+        const cup = Number(btn.dataset.cup);
+        const curCups = Math.floor((state.days[state.selectedDay].waterMl || 0) / 250);
+        setWater(curCups === cup ? (cup - 1) * 250 : cup * 250);
+      });
+
+      document.getElementById('btn-water-minus').addEventListener('click', () => {
+        setWater((state.days[state.selectedDay].waterMl || 0) - 250);
+      });
+      document.getElementById('btn-water-plus').addEventListener('click', () => {
+        setWater((state.days[state.selectedDay].waterMl || 0) + 250);
+      });
+      document.getElementById('btn-water-500').addEventListener('click', () => {
+        setWater((state.days[state.selectedDay].waterMl || 0) + 500);
+      });
+
+      function syncSupplementRule(dayNum) {
+        const d = state.days[dayNum];
+        const reqItems = getActiveSupplementsForDay(dayNum).flatMap(g => g.items).filter(it => !it.optional);
+        const allDone = reqItems.length > 0 && reqItems.every(it => d.supplements[it.key]);
+        const wasDone = d.rules.supplements;
+        d.rules.supplements = allDone;
+        if (allDone && !wasDone) {
+          showToast('오늘 필수 영양제를 모두 챙기셨어요!');
+        }
+      }
+
+      document.getElementById('supplements-list').addEventListener('click', e => {
+        const btn = e.target.closest('.supp-toggle-btn');
+        if (!btn) return;
+        const key = btn.dataset.suppKey;
+        const d = state.days[state.selectedDay];
+        d.supplements[key] = !d.supplements[key];
+        syncSupplementRule(state.selectedDay);
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('btn-supp-toggle-all').addEventListener('click', () => {
+        const dayNum = state.selectedDay;
+        const d = state.days[dayNum];
+        const reqItems = getActiveSupplementsForDay(dayNum).flatMap(g => g.items).filter(it => !it.optional);
+        const allDone = reqItems.every(it => d.supplements[it.key]);
+        reqItems.forEach(it => {
+          d.supplements[it.key] = !allDone;
+        });
+        syncSupplementRule(dayNum);
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('rules-list').addEventListener('click', e => {
+        const btn = e.target.closest('.rule-toggle-btn');
+        if (!btn) return;
+        const key = btn.dataset.ruleKey;
+        const d = state.days[state.selectedDay];
+        d.rules[key] = !d.rules[key];
+        if (key === 'water') {
+          if (d.rules.water && d.waterMl < 2000) d.waterMl = 2000;
+          if (!d.rules.water && d.waterMl >= 2000) d.waterMl = 1750;
+        }
+        if (key === 'supplements') {
+          const reqItems = getActiveSupplementsForDay(state.selectedDay).flatMap(g => g.items).filter(it => !it.optional);
+          reqItems.forEach(it => {
+            d.supplements[it.key] = d.rules.supplements;
+          });
+        }
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('input-weight').addEventListener('input', e => {
+        state.days[state.selectedDay].weight = e.target.value;
+        saveState();
+      });
+      document.getElementById('input-muscle').addEventListener('input', e => {
+        state.days[state.selectedDay].muscle = e.target.value;
+        saveState();
+      });
+      document.getElementById('input-daily-note').addEventListener('input', e => {
+        state.days[state.selectedDay].note = e.target.value;
+        saveState();
+      });
+
+      document.getElementById('condition-chips').addEventListener('click', e => {
+        const btn = e.target.closest('.cond-chip-btn');
+        if (!btn) return;
+        const cond = btn.dataset.cond;
+        const d = state.days[state.selectedDay];
+        d.condition = d.condition === cond ? '' : cond;
+        saveState();
+        renderAll();
+      });
+
+      // Timer controls
+      document.getElementById('btn-mode-14h').addEventListener('click', () => {
+        state.timer.mode = '14h';
+        saveState();
+        renderAll();
+      });
+      document.getElementById('btn-mode-24h').addEventListener('click', () => {
+        state.timer.mode = '24h';
+        saveState();
+        renderAll();
+      });
+      document.getElementById('btn-timer-toggle').addEventListener('click', () => {
+        if (state.timer.isRunning) {
+          state.timer.isRunning = false;
+          state.timer.startTimestamp = null;
+          showToast('공복 타이머를 종료했습니다.');
+        } else {
+          state.timer.isRunning = true;
+          state.timer.startTimestamp = Date.now();
+          showToast(`${state.timer.mode === '24h' ? '24시간' : '14시간'} 공복을 시작했습니다!`);
+        }
+        saveState();
+        syncTimerInterval();
+        renderAll();
+      });
+      document.getElementById('btn-timer-reset').addEventListener('click', () => {
+        state.timer.isRunning = false;
+        state.timer.startTimestamp = null;
+        saveState();
+        syncTimerInterval();
+        renderAll();
+        showToast('타이머를 초기화했습니다.');
+      });
+      document.getElementById('btn-apply-custom-start').addEventListener('click', () => {
+        const val = document.getElementById('input-custom-start').value;
+        if (!val) {
+          showToast('시작 날짜와 시각을 선택해주세요.');
+          return;
+        }
+        const ts = new Date(val).getTime();
+        if (isNaN(ts)) {
+          showToast('올바른 시각 형식이 아닙니다.');
+          return;
+        }
+        state.timer.startTimestamp = ts;
+        state.timer.isRunning = true;
+        saveState();
+        syncTimerInterval();
+        renderAll();
+        showToast('지정한 시각부터 공복 타이머를 실행합니다.');
+      });
+
+      // Food sub-tab, calculators & shopping list controls
+      document.querySelectorAll('.food-sub-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.foodSubTab = btn.dataset.foodSub;
+          saveState();
+          renderFoodsView();
+          if (window.lucide) lucide.createIcons();
+        });
+      });
+
+      document.getElementById('input-rice-slider').addEventListener('input', updateCalculators);
+      document.querySelectorAll('.rice-preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('input-rice-slider').value = btn.dataset.ricePreset;
+          updateCalculators();
+        });
+      });
+      ['calc-salt-g', 'calc-soy-ml', 'calc-soy-unit', 'calc-ssam-g', 'calc-ssam-unit', 'calc-other-na'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateCalculators);
+      });
+
+      document.getElementById('shopping-groups-container').addEventListener('click', e => {
+        const btn = e.target.closest('.shop-item-btn');
+        if (!btn) return;
+        const item = btn.dataset.shopItem;
+        state.shoppingChecked[item] = !state.shoppingChecked[item];
+        saveState();
+        renderFoodSubExtras();
+      });
+
+      document.getElementById('btn-copy-shopping').addEventListener('click', () => {
+        const remaining = SHOPPING_GROUPS.map(g => {
+          const left = g.items.filter(it => !state.shoppingChecked[it]);
+          return left.length ? `[${g.category.split(' ')[0]}] ${left.join(', ')}` : '';
+        }).filter(Boolean).join('\n');
+        if (!remaining) {
+          showToast('모든 장보기 항목을 완료했습니다!');
+          return;
+        }
+        copyTextToClipboard(`스위치온 남은 장보기 목록:\n${remaining}`);
+      });
+
+      document.getElementById('btn-reset-shopping').addEventListener('click', () => {
+        state.shoppingChecked = {};
+        saveState();
+        renderFoodSubExtras();
+        showToast('장보기 체크를 초기화했습니다.');
+      });
+
+      // Food Guide controls
+      document.getElementById('input-food-search').addEventListener('input', e => {
+        state.foodQuery = e.target.value;
+        renderFoodsView();
+        if (window.lucide) lucide.createIcons();
+      });
+      document.getElementById('btn-clear-food-search').addEventListener('click', () => {
+        state.foodQuery = '';
+        renderFoodsView();
+        if (window.lucide) lucide.createIcons();
+      });
+      document.querySelectorAll('.food-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.foodFilter = btn.dataset.foodFilter;
+          saveState();
+          renderFoodsView();
+          if (window.lucide) lucide.createIcons();
+        });
+      });
+
+      // Progress view controls
+      document.getElementById('calendar-weeks-container').addEventListener('click', e => {
+        const btn = e.target.closest('.cal-day-btn');
+        if (!btn) return;
+        state.selectedDay = Number(btn.dataset.calDay);
+        state.activeTab = 'today';
+        saveState();
+        renderAll();
+      });
+      document.getElementById('btn-jump-weight').addEventListener('click', () => {
+        state.activeTab = 'today';
+        saveState();
+        renderAll();
+        setTimeout(() => {
+          const el = document.getElementById('input-weight');
+          if (el) el.focus();
+        }, 80);
+      });
+
+      // Settings modal
+      const modal = document.getElementById('settings-modal');
+      document.getElementById('btn-open-settings').addEventListener('click', () => {
+        document.getElementById('input-start-date').value = state.startDate || getTodayStr();
+        document.getElementById('reset-default-box').classList.remove('hidden');
+        document.getElementById('reset-confirm-box').classList.add('hidden');
+        modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      });
+      document.getElementById('btn-close-settings').addEventListener('click', () => {
+        modal.classList.add('hidden');
+      });
+      modal.addEventListener('click', e => {
+        if (e.target === modal) modal.classList.add('hidden');
+      });
+      document.getElementById('input-start-date').addEventListener('change', e => {
+        state.startDate = e.target.value;
+        saveState();
+        renderAll();
+      });
+      document.getElementById('btn-jump-today-date').addEventListener('click', () => {
+        modal.classList.add('hidden');
+        jumpToTodayByStartDate();
+      });
+
+      // Export & Import JSON
+      document.getElementById('btn-export-json').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `switchon-mate-backup-${getTodayStr()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('백업 파일을 저장했습니다.');
+      });
+
+      document.getElementById('input-import-json').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!parsed || !parsed.days) throw new Error('Invalid format');
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+            state = loadState();
+            syncTimerInterval();
+            renderAll();
+            modal.classList.add('hidden');
+            showToast('백업 데이터를 불러왔습니다.');
+          } catch (err) {
+            showToast('올바른 백업 파일이 아닙니다.');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Ask tab controls
+      document.getElementById('ask-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const inp = document.getElementById('input-ask');
+        const val = inp.value;
+        inp.value = '';
+        submitAskQuestion(val);
+      });
+
+      document.getElementById('btn-copy-direct-ask').addEventListener('click', () => {
+        const val = document.getElementById('input-ask').value;
+        copyTextToClipboard(buildChatPromptForCopy(val));
+      });
+
+      document.getElementById('ask-quick-chips').addEventListener('click', e => {
+        const btn = e.target.closest('.quick-q-btn');
+        if (!btn) return;
+        submitAskQuestion(btn.dataset.quickQ);
+      });
+
+      document.getElementById('ask-messages').addEventListener('click', e => {
+        const btn = e.target.closest('.copy-ask-btn');
+        if (!btn) return;
+        const idx = Number(btn.dataset.copyIdx);
+        const item = state.askHistory[idx];
+        if (item && item.answer) {
+          copyTextToClipboard(item.answer.copyPrompt);
+        }
+      });
+
+      document.getElementById('btn-clear-ask').addEventListener('click', () => {
+        state.askHistory = [];
+        saveState();
+        renderAskView();
+        if (window.lucide) lucide.createIcons();
+        showToast('질문 대화를 비웠습니다.');
+      });
+
+      // Reset confirmation flow
+      document.getElementById('btn-request-reset').addEventListener('click', () => {
+        document.getElementById('reset-default-box').classList.add('hidden');
+        document.getElementById('reset-confirm-box').classList.remove('hidden');
+      });
+      document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+        document.getElementById('reset-default-box').classList.remove('hidden');
+        document.getElementById('reset-confirm-box').classList.add('hidden');
+      });
+      document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+        state = createDefaultState();
+        saveState();
+        syncTimerInterval();
+        renderAll();
+        modal.classList.add('hidden');
+        showToast('모든 기록을 초기화했습니다.');
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initEvents();
+      syncTimerInterval();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
